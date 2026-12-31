@@ -7,6 +7,7 @@ A free and open-source hedge fund position aggregator and investment simulator
 * Simulate returns that would have been achieved by copying the hedge funds' positions
   * With manager-weighted allocation
   * With manager-weighted allocation and investment value scaled to 100% of the portfolio
+* Compare each fund with the S&P 500, dividends included
 * And shows all of this within a simple, neat and minimal UI :)
 
 ## 🚀 Running yourself is very simple:
@@ -24,7 +25,7 @@ A free and open-source hedge fund position aggregator and investment simulator
 * Every day, [a GitHub Action](.github/workflows/daily_fetch.yml) runs `runner_update_allocations.py`, which asks the SEC for new filings of every fund in `top_funds.json` using `fetch_hedge_fund_allocations.py`. The live allocations are saved to `./sec/allocations`, all filings to `./sec/past_allocations`, and the ticker of every CUSIP to `./sec/cusip_conversion_table.json`.
 * Every Saturday, [another one](.github/workflows/weekly_backtests.yml) runs `runner_incremental_backtests.py`, which continues the backtests in `./sec/backtests` with the latest prices and filings. Started by hand, it can also recompute everything (`runner_do_backtests.py`). The simulation itself is in `backtester.py`.
 * Prices come from Yahoo through `data_downloader.py`. Yahoo forgets companies that were taken over or went bankrupt, so for those `filing_prices.py` uses the quarter-end prices in the filings themselves: the reported value divided by the number of shares.
-* The walk-forward test (`runner_do_point_in_time_backtests.py`) checks whether picking funds by their past results works. Every quarter it picks the ten best funds, using only what was known on that day, holds them until the next quarter and compares the result with the S&P 500.
+* The walk-forward test (`runner_do_point_in_time_backtests.py`) checks whether picking funds by their past results works. Every quarter it picks the ten best funds, using only what was known on that day, holds them until the next quarter and compares the result with the S&P 500. It also saves the index to `./sec/sp500_total_return.csv`, for the charts of the individual funds.
 * The HedgeSage UI is built using [Svelte](https://svelte.dev/) and plain CSS, without a component library: colours, sizes and fonts are in `site_src/src/tokens.css`, buttons, fields and tables in `base.css` next to it. The charts are plain SVG, with the scales from [D3](https://d3js.org/). It acts merely as a front-end to the information stored in this repository. The builds are targeting the `docs` directory for simplicity in use with GitHub Pages.
 
 ## TODO:
@@ -38,7 +39,7 @@ A free and open-source hedge fund position aggregator and investment simulator
 -   [ ] Latest allocations update section
 -   [ ] Stock ownership information
 -   [ ] Adjust extreme volatility data sanity checks
--   [ ] Comparison versus benchmarks
+-   [x] Comparison versus benchmarks
 -   [x] Incremental backtest updates
 -   [ ] Allocations table sorting/searching
 -   [x] Search in portfolio creation

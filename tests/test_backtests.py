@@ -14,6 +14,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import backtester
+import data_downloader
 import fetch_hedge_fund_allocations as filings
 import filing_prices
 import runner_do_point_in_time_backtests as walk_forward
@@ -299,6 +300,21 @@ class FilingPriceTests(QuietTest):
         self.assertTrue(np.isnan(path.iloc[0]))
         self.assertAlmostEqual(path.iloc[2], 11 * np.sqrt(50 / 12 * 60 / 12))
         np.testing.assert_allclose(path.iloc[[1, 3, 4, 5]], [50, 60, 60, 60])
+
+
+class BenchmarkTests(QuietTest):
+    def test_the_index_is_saved_up_to_yesterday_and_kept_when_yahoo_has_none(self):
+        os.mkdir('sec')
+        today = pd.Timestamp.now(tz='UTC').tz_localize(None).normalize()
+        days = [today - pd.Timedelta(days=n) for n in (3, 1, 0)]
+        closes = pd.DataFrame({data_downloader.BENCHMARK_TOTAL_RETURN: [100, 101.004, 90]}, index=days)
+        with patch.object(data_downloader, 'fetch_closes', return_value=closes):
+            data_downloader.update_benchmark()
+        with patch.object(data_downloader, 'fetch_closes', return_value=pd.DataFrame()):
+            self.assertIsNone(data_downloader.update_benchmark())
+        with open(data_downloader.BENCHMARK_PATH) as f:
+            self.assertEqual(f.read().splitlines(), ['date,SP500_total_return', f'{days[0]:%Y-%m-%d},100.00',
+                                                     f'{days[1]:%Y-%m-%d},101.00'])
 
 
 class WalkForwardTests(unittest.TestCase):

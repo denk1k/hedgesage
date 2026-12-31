@@ -11,6 +11,7 @@ It builds on the "copy" series in ./sec/backtests and does not re-run any fund's
 
   sec/pit_etf_backtest_values.csv   daily value, next to the S&P 500 including dividends
   sec/pit_etf_meta.json             settings, results and the funds picked each quarter
+  sec/sp500_total_return.csv        the S&P 500 since 1999, for the charts of the individual funds
 '''
 import json
 import sys
@@ -18,7 +19,7 @@ import sys
 import pandas as pd
 
 from backtester import INITIAL_INVESTMENT, compute_stats, read_series
-from data_downloader import BENCHMARK_TOTAL_RETURN, fetch_closes
+from data_downloader import update_benchmark
 from fetch_hedge_fund_allocations import TOP_FUNDS_PATH
 
 # --- Config ---
@@ -131,10 +132,10 @@ def main():
         sys.exit(f'There is no quarter in which {MIN_QUALIFYING_FUNDS_AT_START} funds pass the filter.')
 
     # The copied portfolios reinvest dividends, so the index they are compared with has to as well.
-    benchmark = fetch_closes([BENCHMARK_TOTAL_RETURN], (values.index[0] - pd.Timedelta(days=10)).strftime('%Y-%m-%d'))
-    if benchmark.empty:
+    benchmark = update_benchmark()
+    if benchmark is None:
         sys.exit('Yahoo returned no data for the S&P 500, keeping the previous result.')
-    benchmark = benchmark[BENCHMARK_TOTAL_RETURN].tz_localize('UTC').reindex(values.index, method='ffill')
+    benchmark = benchmark.reindex(values.index, method='ffill')
     benchmark *= INITIAL_INVESTMENT / benchmark.iloc[0]
     for record in records:
         record['benchmark_return'] = round(benchmark[record['end_date']] / benchmark[record['date']] - 1, 6)

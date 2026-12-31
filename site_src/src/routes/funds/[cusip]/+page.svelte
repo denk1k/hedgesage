@@ -282,6 +282,9 @@
         .strategies .explanation {
             order: 1;
         }
+        .growth {
+            min-height: 459px;
+        }
     }
     @media (max-width: 40rem) {
         fieldset {
@@ -292,7 +295,7 @@
             font-size: var(--text-lg);
         }
         .growth {
-            min-height: 360px;
+            min-height: 385px;
         }
     }
 </style>

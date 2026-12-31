@@ -207,7 +207,7 @@
         padding-left: var(--space-xl);
     }
     .details section {
-        min-height: 332px;
+        min-height: 359px;
     }
 
     /* Without room for columns: the name, its line below, and under that the figures with their labels. */

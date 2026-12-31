@@ -46,8 +46,26 @@ export const parseSeries = (text: string): Point[] =>
         ...Object.fromEntries(Object.entries(values).map(([name, v]) => [name, v === '' ? null : +v]))
     }));
 
-export const loadBacktest = async (cik: string, signal?: AbortSignal) =>
-    parseSeries(await loadText(`sec/backtests/${cik}_backtest_values.csv`, signal));
+let index: Promise<Map<number, number>> | undefined;
+/** The level of the S&P 500 with dividends on every trading day, loaded once per visit. */
+function loadIndex() {
+    index ??= loadText('sec/sp500_total_return.csv').then(
+        (text) => new Map(parseSeries(text).map((day) => [+day.date, day.SP500_total_return])),
+        (e) => {
+            index = undefined; // so the next chart tries again
+            console.error('The charts are shown without the S&P 500:', e);
+            return new Map();
+        }
+    );
+    return index;
+}
+
+/** The value of a fund's portfolios on every trading day, and the level of the S&P 500 (null if it could not be loaded). */
+export async function loadBacktest(cik: string, signal?: AbortSignal): Promise<Point[]> {
+    const [values, levels] = await Promise.all([loadText(`sec/backtests/${cik}_backtest_values.csv`, signal), loadIndex()]);
+    let level: number | null = null; // a day without one keeps the last
+    return parseSeries(values).map((point) => ({ ...point, index: (level = levels.get(+point.date) ?? level) }));
+}
 
 export type Holding = {
     ticker: string;

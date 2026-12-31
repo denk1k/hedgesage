@@ -21,6 +21,7 @@ FULL_HISTORY_START = '1999-01-01'
 # The S&P 500 price index doubles as the trading calendar.
 CALENDAR_TICKER = '^GSPC'
 BENCHMARK_TOTAL_RETURN = '^SP500TR'
+BENCHMARK_PATH = './sec/sp500_total_return.csv'
 
 # Yahoo blocks an address for several minutes after a burst of roughly a thousand
 # requests, so downloads run at a steady pace instead of as fast as possible.
@@ -125,6 +126,18 @@ def fetch_closes(tickers, start, end=None, on_ticker=None, status=print):
             executor.shutdown(cancel_futures=True)
             raise
     return pd.concat(series, axis=1).sort_index() if series else pd.DataFrame()
+
+
+def update_benchmark():
+    '''The S&P 500 with dividends since 1999, also saved for the charts of the funds on the website.
+    None if Yahoo has no data; the saved file stays as it is then.'''
+    closes = fetch_closes([BENCHMARK_TOTAL_RETURN], FULL_HISTORY_START)
+    if closes.empty:
+        return None
+    closes = closes[BENCHMARK_TOTAL_RETURN].tz_localize('UTC').rename('SP500_total_return')
+    closes = closes[closes.index < pd.Timestamp.now(tz='UTC').normalize()]  # today's is not final yet
+    closes.to_csv(BENCHMARK_PATH, index_label='date', date_format='%Y-%m-%d', float_format='%.2f')
+    return closes
 
 
 def price_path(ticker):

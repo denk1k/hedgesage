@@ -282,7 +282,8 @@ input[type='radio']:checked {
     vertical-align: middle;
 }
 
-/* Charts: the values at the pointer stand in the readout above the lines */
+/* Charts: the values at the pointer stand in the readout above the lines. They have the width of the longest ones
+   ($999.99K and May 10, 2000), so that it never wraps differently while the pointer moves. */
 .readout {
     display: flex;
     flex-wrap: wrap;
@@ -292,10 +293,28 @@ input[type='radio']:checked {
     font-variant-numeric: tabular-nums;
 }
 .readout b {
+    display: inline-block;
+    min-width: 4.8em;
     font-weight: 500;
 }
 .readout time {
+    min-width: 6.7em;
     margin-left: auto;
+    text-align: right;
+}
+/* On phones the index, which has the longest name, gets the last row. The date ends the row before it. */
+@media (max-width: 40rem) {
+    .readout {
+        column-gap: var(--space-md);
+        font-size: min(var(--text-sm), 3.6vw);
+    }
+    .readout time {
+        order: 1;
+    }
+    .readout > span:last-of-type {
+        flex-basis: 100%;
+        order: 2;
+    }
 }
 .chart {
     width: 100%;
