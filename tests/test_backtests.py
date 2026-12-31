@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import numpy as np
@@ -72,12 +73,18 @@ class FilingTests(QuietTest):
             self.assertEqual(filings.fetch_new_filings('1'), ['2026-03-31', '2026-06-30', '2026-09-30'])
 
     def test_a_new_fund_gets_its_whole_history_and_the_date_it_starts(self):
-        reports = ['2026-09-30', '2026-06-30']
+        reports = [str(date.today() - timedelta(days=age)) for age in (90, 180)]
         with patch.object(filings, 'list_13f_filings', return_value=[{'reportDate': r} for r in reports]), \
                 patch.object(filings, 'store_filing', return_value=True):
             self.assertEqual(filings.fetch_new_filings('1'), reports[::-1])
         with open('top_funds.json') as f:
-            self.assertEqual(json.load(f)['0000000001']['earliest_filing_date'], '2026-06-30')
+            self.assertEqual(json.load(f)['0000000001']['earliest_filing_date'], reports[-1])
+
+    def test_old_filings_that_cannot_be_read_are_not_tried_again_every_day(self):
+        with patch.object(filings, 'list_13f_filings', return_value=[{'reportDate': '2009-03-31'}]), \
+                patch.object(filings, 'store_filing') as store:
+            self.assertEqual(filings.fetch_new_filings('1'), [])
+        store.assert_not_called()
 
     def test_one_broken_fund_does_not_stop_the_daily_job(self):
         with open('top_funds.json', 'w') as f:

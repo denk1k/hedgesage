@@ -372,8 +372,11 @@ def fetch_new_filings(cik, map_new_cusips=True):
     '''Store every report newer than the newest one on disk, however many quarters that is.'''
     stored = stored_reports(cik)
     newest = stored[-1] if stored else ''
-    filings = list_13f_filings(cik, since=newest or (date.today() - timedelta(days=200)).isoformat())
-    if filings and not stored:
+    recently = (date.today() - timedelta(days=200)).isoformat()
+    filings = list_13f_filings(cik, since=newest or recently)
+    if not stored:
+        if not filings or filings[0]['reportDate'] < recently:
+            return []  # nothing but old filings that could not be read, so do not try them again every day
         filings = list_13f_filings(cik)  # a fund that was just added: load its whole history
         update_fund_data(cik, {'earliest_filing_date': filings[-1]['reportDate']})
     return [f['reportDate'] for f in reversed(filings)
