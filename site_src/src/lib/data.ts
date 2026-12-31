@@ -12,7 +12,9 @@ async function load(path: string, signal?: AbortSignal): Promise<Response> {
 export const loadJson = async (path: string) => (await load(path)).json();
 export const loadText = async (path: string, signal?: AbortSignal) => (await load(path, signal)).text();
 
-let funds: Promise<Record<string, any>> | undefined;
+export type Fund = { name: string; earliest_filing_date: string | null; backtest_results?: Record<string, any> };
+
+let funds: Promise<Record<string, Fund>> | undefined;
 /** All funds with their results, loaded once per visit. */
 export function loadFunds() {
     funds ??= loadJson('top_funds.json').catch((e) => {
@@ -78,10 +80,44 @@ export const formatMoney = (value: number) =>
         maximumFractionDigits: 2
     }).format(value);
 
-export const formatPercent = (share: number, digits = 1, sign: 'auto' | 'exceptZero' = 'auto') =>
+/** Both signs leave out the minus of a number that is rounded to zero. */
+export const formatPercent = (share: number, digits = 1, sign: 'negative' | 'exceptZero' = 'negative') =>
     new Intl.NumberFormat('en-US', {
         style: 'percent',
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
         signDisplay: sign
-    }).format(share);
+    })
+        .format(share)
+        .replace('-', '−');
+
+export const formatRatio = (value: number) => (+value.toFixed(2) || 0).toFixed(2).replace('-', '−');
+
+/** Whether a formatted number is below zero. A change of −0.04% is shown as 0.0%, which is no loss. */
+export const isLoss = (text: string) => text.startsWith('−');
+
+// Fund names come from the SEC in capitals. Words written differently from "Capital" are listed here.
+const SPELLINGS = new Map(
+    (
+        'AB AG AM AP AQR ARS AS BAMCO BB BNY CIBC CREF DE DIFC DS FIAM FIL GP HK HMI IFP II III IMC ING JAG JANA JB LGIM LIM ' +
+        'LLLP LP LPL MAI MAK MO NA NISA NV NWAM NWI ORIX PAR PEAK6 PKO PNO SA SBI SCGE SEI SFE SSGA STRS TCI TIAA UBS UFJ UK US ' +
+        'al Bros Co Corp et ETFs GmbH Inc Ltd Lynn plc Pte Pty Sarl ' +
+        'AllianceBernstein AltaRock AssetMark BlackRock BofA ClariVest ClearBridge JPMorgan MetLife NatWest NetEase NewEdge ' +
+        'PanAgora ProFund RhumbLine SignatureFD StepStone ValueAct WindAcre'
+    )
+        .split(' ')
+        .map((word) => [word.toUpperCase(), word])
+);
+const SMALL_WORDS = new Set('AM AND AS DE FOR IN OF ON THE VOOR'.split(' '));
+
+/** SLATE PATH CAPITAL LP as Slate Path Capital LP */
+export const fundName = (name: string) =>
+    name
+        .replace(/ \.(?=\W|$)| (?=,)|\/$/g, '') // "COMPANY ., LTD." is how some names are stored
+        .replace(/[A-Z0-9']+/g, (word, at: number, all: string) => {
+            const inside = /[\w,] $/.test(all.slice(0, at)) && /^ \w/.test(all.slice(at + word.length));
+            if (inside && SMALL_WORDS.has(word)) return word.toLowerCase();
+            if (SPELLINGS.has(word)) return SPELLINGS.get(word)!;
+            if (word.length === 1 || !/[AEIOUY]/.test(word)) return word; // initials and abbreviations
+            return word.replace(/^(MC)?(.)(.*)$/, (_, mc, first, rest) => (mc ? 'Mc' : '') + first + rest.toLowerCase());
+        });

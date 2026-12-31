@@ -12,16 +12,20 @@ A free and open-source hedge fund position aggregator and investment simulator
 ## 🚀 Running yourself is very simple:
 * Clone the repo. 
 * Install the dependencies using `pip install -r requirements.txt`.
-* To update live allocations, run `python runner_update_allocations.py`
-* To run the backtests, run `python runner_do_backtests.py`
-* To run the UI live, run `cd src_site && npm run dev`
-* To build the UI in the `docs` directory, run `cd src_site && npm run build`
+* To update live allocations, run `python runner_update_allocations.py`. The SEC asks automated clients to say who they are: set `SEC_USER_AGENT` to your name and email address.
+* To bring the backtests up to date, run `python runner_incremental_backtests.py` (minutes)
+* To recompute them from scratch, run `python runner_do_backtests.py` (one to two hours)
+* To run the tests, run `python -m unittest discover tests`
+* To run the UI live, run `cd site_src && npm run dev`
+* To build the UI in the `docs` directory, run `cd site_src && npm run build`
 
 
 ## 📊 How it works:
-* Data for hedge fund live allocations is refreshed daily using a Github Action powered by `runner_update_allocations.py`, which fetches the hedge funds from the `top_funds.json` file and runs the refresh function from `fetch_hedge_fund_allocations.py`. The live allocations are saved to `./sec/allocations`, whilst CUSIP conversion cache is saved to `./sec/cusip_conversion_table.json`.
-* The backtesting entrypoint is `runner_do_backtests.py`, whilst the backtesting and downloading functionality is implemented in `backtester.py` and `download_data.py`, respectively. The backtests are saved to `./sec/backtests`, historical allocations are saved to `./sec/past_allocations`, whereas price history is saved to `./data/historical`.
-* The HedgeSage UI is built using [Svelte](https://svelte.dev/), with [shadcn-svelte](https://shadcn-svelte.com/) used as the component library. It acts merely as a front-end to the information stored in this repository. The builds are targeting the `docs` directory for simplicity in use with GitHub Pages.
+* Every day, [a GitHub Action](.github/workflows/daily_fetch.yml) runs `runner_update_allocations.py`, which asks the SEC for new filings of every fund in `top_funds.json` using `fetch_hedge_fund_allocations.py`. The live allocations are saved to `./sec/allocations`, all filings to `./sec/past_allocations`, and the ticker of every CUSIP to `./sec/cusip_conversion_table.json`.
+* Every Saturday, [another one](.github/workflows/weekly_backtests.yml) runs `runner_incremental_backtests.py`, which continues the backtests in `./sec/backtests` with the latest prices and filings. Started by hand, it can also recompute everything (`runner_do_backtests.py`). The simulation itself is in `backtester.py`.
+* Prices come from Yahoo through `data_downloader.py`. Yahoo forgets companies that were taken over or went bankrupt, so for those `filing_prices.py` uses the quarter-end prices in the filings themselves: the reported value divided by the number of shares.
+* The walk-forward test (`runner_do_point_in_time_backtests.py`) checks whether picking funds by their past results works. Every quarter it picks the ten best funds, using only what was known on that day, holds them until the next quarter and compares the result with the S&P 500.
+* The HedgeSage UI is built using [Svelte](https://svelte.dev/) and plain CSS, without a component library: colours, sizes and fonts are in `site_src/src/tokens.css`, buttons, fields and tables in `base.css` next to it. The charts are plain SVG, with the scales from [D3](https://d3js.org/). It acts merely as a front-end to the information stored in this repository. The builds are targeting the `docs` directory for simplicity in use with GitHub Pages.
 
 ## TODO:
 -   [x] Implement fund searching functionality by name/cik
@@ -35,9 +39,9 @@ A free and open-source hedge fund position aggregator and investment simulator
 -   [ ] Stock ownership information
 -   [ ] Adjust extreme volatility data sanity checks
 -   [ ] Comparison versus benchmarks
--   [ ] Incremental backtest updates
+-   [x] Incremental backtest updates
 -   [ ] Allocations table sorting/searching
--   [ ] Search in portfolio creation
+-   [x] Search in portfolio creation
 -   [ ] Load/unload cards in the list as the user scrolls (?)
 -   [ ] Politician tracking
 -   [ ] Biggest daily returns of the funds
@@ -45,9 +49,9 @@ A free and open-source hedge fund position aggregator and investment simulator
 -   [x] Portfolio builder
 -   [x] Fix the live allocations retriever (basically copy functionality from the past allocations retriever)
 -   [x] Prevent rate limits from sec.gov
--   [ ] There is an inefficiency in `runner_do_backtests.py`, as the allocations fetching is done twice
--   [ ] Make backtests runnable on GitHub Actions
+-   [x] There is an inefficiency in `runner_do_backtests.py`, as the allocations fetching is done twice
+-   [x] Make backtests runnable on GitHub Actions
 -   [x] Allow to export allocations as a CSV
 -   [x] Add link to repo
 -   [ ] Show when allocations were last changed
--   [ ] Improve the portfolio builder UX - instead of a drawer allowing you to select portfolios, instead there should be a + button on every one of the hedge fund cards, which will add the portfolio to the portfolio builder, which in of itself could be a drawer containing just the selected portfolios instead. This is better, because that would make better use of the feature-rich cards that the user would look at anyways and avoid the use of the clumsy checkboxes
+-   [x] Improve the portfolio builder UX - instead of a drawer allowing you to select portfolios, instead there should be a + button on every one of the hedge fund cards, which will add the portfolio to the portfolio builder, which in of itself could be a drawer containing just the selected portfolios instead. This is better, because that would make better use of the feature-rich cards that the user would look at anyways and avoid the use of the clumsy checkboxes

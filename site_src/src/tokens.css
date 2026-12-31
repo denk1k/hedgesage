@@ -1,0 +1,68 @@
+/* Every colour, size and time on the site. Components use these names, never values of their own.
+   Checked on all three grounds: text has a contrast of at least 4.5, lines, borders and focus rings 3,
+   and the three strategies can be told apart with any kind of colour blindness. */
+:root {
+    color-scheme: dark;
+
+    /* Hedge green under the ivory of the logo */
+    --color-paper: oklch(23% 0.026 165);
+    --color-paper-2: oklch(27.5% 0.028 165); /* controls and opened rows */
+    --color-paper-3: oklch(19.5% 0.024 165); /* fields to type in */
+    --color-ink: oklch(99% 0.015 102);
+    --color-ink-2: oklch(87% 0.016 120);
+    --color-muted: oklch(74% 0.022 150);
+    --color-rule: oklch(32.5% 0.026 165); /* lines between rows */
+    --color-edge: oklch(56% 0.03 165); /* borders of controls */
+    --color-focus: oklch(82% 0.15 80);
+    --color-loss: oklch(76% 0.13 28);
+
+    /* Blue is a copied portfolio, amber the fund's own dates, grey the index */
+    --series-copy: oklch(54% 0.13 252);
+    --series-copy-scaled: oklch(69.9% 0.12 238);
+    --series-fund: oklch(69.9% 0.14 80);
+    --series-benchmark: oklch(74% 0.022 150);
+
+    --font: 'Host Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.2rem;
+    --text-xl: 1.44rem;
+    --text-2xl: 1.728rem;
+    --text-3xl: 2.074rem;
+    --text-4xl: 2.488rem;
+
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+
+    --container: 1360px;
+    --gutter: 40px;
+    --control: 36px;
+    --radius: 6px;
+
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --time-press: 120ms;
+    --time-open: 220ms;
+
+    --z-sticky: 200;
+}
+
+@media (max-width: 60rem) {
+    :root {
+        --gutter: 24px;
+    }
+}
+
+@media (max-width: 40rem) {
+    :root {
+        --gutter: 16px;
+        --control: 40px;
+    }
+}

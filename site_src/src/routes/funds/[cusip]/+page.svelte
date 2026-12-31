@@ -1,375 +1,298 @@
 <script lang="ts">
-    import { base } from '$app/paths';
-    import Header from "$lib/components/Header.svelte";
-    import * as Card from "$lib/components/ui/card/index.js";
-    import * as Select from "$lib/components/ui/select/index.js";
-    import * as Tooltip from "$lib/components/ui/tooltip/index";
-    import { Button, buttonVariants } from "$lib/components/ui/button";
-    import { Skeleton } from "$lib/components/ui/skeleton/index.js";
-    import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-    import BacktestChart from "$lib/components/BacktestChart.svelte";
-    import AllocationsDataTable from "$lib/components/AllocationsDataTable.svelte";
-    import FundAllocationPieChart from "$lib/components/FundAllocationPieChart.svelte";
+    import Plus from '@lucide/svelte/icons/plus';
+    import CloseIcon from '@lucide/svelte/icons/x';
     import { onMount } from 'svelte';
-    import { cn } from "$lib/utils";
-    import { loadBacktest, loadFunds, loadHoldings, loadJson, type Holding } from "$lib/data";
-    import { metrics, type Metric } from "$lib/metrics";
+    import { base } from '$app/paths';
+    import BacktestChart from '$lib/components/BacktestChart.svelte';
+    import Figures from '$lib/components/Figures.svelte';
+    import Header from '$lib/components/Header.svelte';
+    import Holdings from '$lib/components/Holdings.svelte';
+    import { formatDate, formatPercent, fundName, isLoss, loadBacktest, loadFunds, loadJson, type Point } from '$lib/data';
+    import { figureKeys, figures, metricKeys, metrics, type Metric } from '$lib/metrics';
+    import { chosen, toggle } from '$lib/portfolio.svelte';
 
-    export let data;
-    const { cusip } = data;
-    let { fundData, meta } = data;
+    let { data } = $props();
+    const cik = data.cusip;
+    let fund = $state.raw(data.fundData);
+    let meta = $state.raw(data.meta);
+    const name = $derived(fundName(fund.name));
 
-    let chartData: any[] | null = null;
-    let fullChartData: any[] | null = null; // Store full data for filtering
-    let isLoading = false;
-    let error: string | null = null;
+    let points = $state.raw<Point[]>();
+    let hasFailed = $state(false);
+    let metric = $state<Metric>('copy');
 
-    let allocationsData: Holding[] | null = null;
-    let isAllocationsLoading = false;
-    let allocationsError: string | null = null;
-
-    // Selectors
-    let selectedMetric: Metric = 'copy';
-    let selectedTimeframe: 'all' | '1y' | '30d' | '7d' = 'all';
-
-    // Derived Statistics
-    $: selectedStats = fundData.backtest_results ? {
-        annualized_return: fundData.backtest_results[`annualized_return${metrics[selectedMetric].suffix}`],
-        sharpe_ratio: fundData.backtest_results[`sharpe_ratio${metrics[selectedMetric].suffix}`],
-        max_drawdown: fundData.backtest_results[`max_drawdown${metrics[selectedMetric].suffix}`],
-        calmar_ratio: fundData.backtest_results[`calmar_ratio${metrics[selectedMetric].suffix}`],
-        earliest_filing_date: fundData.earliest_filing_date,
-    } : null;
-
-    async function loadChartData() {
-        isLoading = true;
-        error = null;
+    async function load() {
+        hasFailed = false;
         try {
-            fullChartData = await loadBacktest(cusip);
-             filterChartData();
-        } catch (e: any) {
-            console.error("loadChartData error:", e);
-            error = e.message;
-        } finally {
-            isLoading = false;
+            points = await loadBacktest(cik);
+        } catch {
+            hasFailed = true;
         }
-    }
-
-    async function loadAllocationsData() {
-        isAllocationsLoading = true;
-        allocationsError = null;
-        try {
-            allocationsData = await loadHoldings(cusip);
-        } catch (e: any) {
-            allocationsError = e.message;
-        } finally {
-            isAllocationsLoading = false;
-        }
-    }
-
-    function filterChartData() {
-        if (!fullChartData) return;
-        
-        if (selectedTimeframe === 'all') {
-            chartData = fullChartData;
-            return;
-        }
-
-        const lastPoint = fullChartData[fullChartData.length - 1];
-        if (!lastPoint) return;
-        
-        const now = new Date(lastPoint.date); 
-        const cutoff = new Date(now);
-        
-        if (selectedTimeframe === '30d') {
-            cutoff.setDate(cutoff.getDate() - 30);
-        } else if (selectedTimeframe === '7d') {
-            cutoff.setDate(cutoff.getDate() - 7);
-        } else if (selectedTimeframe === '1y') {
-            cutoff.setFullYear(cutoff.getFullYear() - 1);
-        }
-        
-        chartData = fullChartData.filter(d => d.date >= cutoff);
-    }
-
-    $: if (selectedTimeframe && fullChartData) {
-        filterChartData();
-    }
-
-    function calculateStartValue(data: any[], key: string) {
-        if (!data || data.length === 0) return null;
-        return data[0][key];
-    }
-    
-    function calculateEndValue(data: any[], key: string) {
-        if (!data || data.length === 0) return null;
-        // Last available value
-        for(let i = data.length - 1; i >= 0; i--) {
-            if (data[i][key] !== null && data[i][key] !== undefined) return data[i][key];
-        }
-        return null;
-    }
-
-    function calculateGainForTimeframe(tf: 'all' | '1y' | '30d' | '7d', data: any[], metric: string) {
-        if (!data) return null;
-
-        const seriesKey = `PortfolioValue_${metric}`;
-
-        if (tf === 'all') {
-             // For All Time, try to use the fundData total return if available, matching FundCard.
-             const metricSuffix = metrics[metric as keyof typeof metrics].suffix;
-             const totalReturn = fundData.backtest_results?.[`total_return${metricSuffix}`];
-             if (totalReturn !== undefined && totalReturn !== null) {
-                 return totalReturn;
-             }
-             // Fallback to calculation
-             const start = calculateStartValue(data, seriesKey);
-             const end = calculateEndValue(data, seriesKey);
-             if (start && end) return (end - start) / start;
-             return null;
-        }
-
-        const lastPoint = data[data.length - 1];
-        if (!lastPoint) return null;
-        
-        const now = new Date(lastPoint.date); 
-        const cutoff = new Date(now);
-
-        if (tf === '30d') cutoff.setDate(cutoff.getDate() - 30);
-        else if (tf === '7d') cutoff.setDate(cutoff.getDate() - 7);
-        else if (tf === '1y') cutoff.setFullYear(cutoff.getFullYear() - 1);
-
-        // Find the data point closest to cutoff (>= cutoff)
-        // Since data is sorted by date
-        const startIndex = data.findIndex(d => d.date >= cutoff);
-        if (startIndex === -1) return null;
-        
-        const startVal = data[startIndex][seriesKey];
-        const endVal = calculateEndValue(data, seriesKey); // Use the very last value available
-
-        if (startVal && endVal) {
-            return (endVal - startVal) / startVal;
-        }
-
-        return null;
-    }
-
-    $: currentGain = calculateGainForTimeframe(selectedTimeframe, fullChartData || [], selectedMetric);
-    
-    // Formatting helpers
-    function formatGain(val: number | null) {
-        if (val === null) return "N/A";
-        const sign = val >= 0 ? "+" : "";
-        return `${sign}${(val * 100).toFixed(2)}%`;
-    }
-
-    function formatPercent(val: any) {
-        if (val === undefined || val === null) return "N/A";
-        return `${(val * 100).toFixed(2)}%`;
-    }
-
-    function formatNumber(val: any) {
-        if (val === undefined || val === null) return "N/A";
-        return val.toFixed(2);
     }
 
     onMount(() => {
-        loadChartData();
-        loadAllocationsData();
+        if (fund.backtest_results) load();
         Promise.all([loadFunds(), loadJson('sec/allocations_meta.json')]).then(
             ([funds, allocationsMeta]) => {
-                fundData = funds[cusip] ?? fundData;
-                meta = allocationsMeta[cusip] ?? meta;
+                fund = funds[cik] ?? fund;
+                meta = allocationsMeta[cik] ?? meta;
             },
             (e) => console.error('Showing the data this page was built with:', e)
         );
     });
 
+    // Every period ends on the last day with a price.
+    const periods = { all: 'All time', '1y': '1 year', '30d': '30 days', '7d': '7 days' };
+    type Period = keyof typeof periods;
+    let period = $state<Period>('all');
+
+    function within(period: Period) {
+        if (!points || period === 'all') return points ?? [];
+        const start = new Date(points[points.length - 1].date);
+        if (period === '1y') start.setUTCFullYear(start.getUTCFullYear() - 1);
+        else start.setUTCDate(start.getUTCDate() - parseInt(period));
+        return points.filter(({ date }) => date >= start);
+    }
+
+    function gain(period: Period): number | null {
+        if (period === 'all') return fund.backtest_results[`total_return_${metric}`];
+        const values = within(period).flatMap((point) => point[`PortfolioValue_${metric}`] ?? []);
+        return values.length ? values[values.length - 1] / values[0] - 1 : null;
+    }
 </script>
 
 <svelte:head>
-    <title>{fundData.name} | HedgeSage</title>
+    <title>{name} | HedgeSage</title>
 </svelte:head>
 
-<div class="min-h-screen bg-background">
-    <!-- Header -->
-    <Header />
+<Header />
 
-    <main class="container mx-auto p-4 space-y-6">
-        <!-- Back Link -->
-        <a href="{base}/" class="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors group">
-            <ArrowLeft class="mr-2 h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-            Back to main page
-        </a>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch lg:min-h-[600px]">
-            <!-- Left Column: Graph + Stats (Bentobox) -->
-            <div class="lg:col-span-2 flex flex-col gap-6 h-full">
-                
-                <Card.Root class="flex-grow flex flex-col min-h-[300px]">
-                    <Card.Header>
-                         <div class="space-y-4">
-                            <div class="flex justify-between items-start gap-4">
-                                <div>
-                                    <Card.Title class="text-xl">{fundData.name}</Card.Title>
-                                    <Card.Description>Performance Analysis</Card.Description>
-                                </div>
-                                <span class="text-xs text-muted-foreground/60 font-mono">CIK: {cusip}</span>
-                            </div>
-                            
-                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                                 <!-- Metric Selectors (Left) -->
-                                <div class="flex flex-wrap gap-2">
-                                    <Tooltip.Provider delayDuration={0}>
-                                        {#each Object.entries(metrics) as [key, m]}
-                                            <Tooltip.Root>
-                                                <Tooltip.Trigger 
-                                                    class={buttonVariants({ 
-                                                        variant: selectedMetric === key ? "secondary" : "ghost", 
-                                                        size: "sm", 
-                                                        className: "h-7 text-xs px-2" 
-                                                    })}
-                                                    onclick={() => selectedMetric = key as Metric}
-                                                >
-                                                    {m.label}
-                                                </Tooltip.Trigger>
-                                                <Tooltip.Content>
-                                                    <p class="max-w-xs">{m.tooltip}</p>
-                                                </Tooltip.Content>
-                                            </Tooltip.Root>
-                                        {/each}
-                                    </Tooltip.Provider>
-                                </div>
-
-                                <!-- Timeframe Selectors (Right) -->
-                                <div class="flex items-center gap-2">
-                                     <!-- Gain Display -->
-                                     <div class={cn(
-                                         "h-7 px-2 flex items-center justify-center text-xs font-medium rounded-md border",
-                                         currentGain !== null && currentGain >= 0 ? "bg-green-500/10 text-green-600 border-green-200 dark:bg-green-500/20 dark:text-green-400 dark:border-green-800" : "",
-                                         currentGain !== null && currentGain < 0 ? "bg-red-500/10 text-red-600 border-red-200 dark:bg-red-500/20 dark:text-red-400 dark:border-red-800" : "",
-                                         currentGain === null ? "bg-muted text-muted-foreground" : ""
-                                     )}>
-                                         {formatGain(currentGain)}
-                                     </div>
-
-                                    <div class="flex gap-1">
-                                        <Tooltip.Provider delayDuration={0}>
-                                            {#each ['all', '1y', '30d', '7d'] as tf}
-                                               {@const gain = calculateGainForTimeframe(tf, fullChartData || [], selectedMetric)}
-                                               <Tooltip.Root>
-                                                    <Tooltip.Trigger 
-                                                        class={buttonVariants({ 
-                                                            variant: selectedTimeframe === tf ? "secondary" : "ghost", 
-                                                            size: "sm", 
-                                                            className: "h-7 text-xs px-2" 
-                                                        })}
-                                                        onclick={() => selectedTimeframe = tf as any}
-                                                    >
-                                                        {tf === 'all' ? 'All Time' : tf === '1y' ? '1y' : tf === '30d' ? '30d' : '7d'}
-                                                    </Tooltip.Trigger>
-                                                    <Tooltip.Content>
-                                                        <p>Gain: {formatGain(gain)}</p>
-                                                    </Tooltip.Content>
-                                               </Tooltip.Root>
-                                            {/each}
-                                        </Tooltip.Provider>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </Card.Header>
-                    <Card.Content class="flex-1 min-h-0">
-                         <div class="h-full w-full">
-                            {#if isLoading}
-                                <Skeleton class="h-full w-full" />
-                            {:else if error}
-                                <div class="flex items-center justify-center h-full text-destructive">
-                                    {error}
-                                </div>
-                            {:else if chartData}
-                                <BacktestChart
-                                    data={chartData}
-                                    shown={[selectedMetric]}
-                                    axisDate={selectedTimeframe === '30d' || selectedTimeframe === '7d'
-                                        ? { month: "short", day: "numeric" }
-                                        : undefined}
-                                    class="h-full w-full"
-                                />
-                            {:else}
-                                <div class="text-center py-10 text-muted-foreground">No data available</div>
-                            {/if}
-                         </div>
-                    </Card.Content>
-                </Card.Root>
-
-                <!-- Stats Card -->
-                <Card.Root class="flex-shrink-0 py-0">
-                    <Card.Content class="h-full p-4 flex items-center">
-                        <div class="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                            {#if selectedStats}
-                                <!-- AR -->
-                                <div class={cn(
-                                    "rounded-md border p-2 flex flex-col items-center justify-center text-center",
-                                    (selectedStats.annualized_return || 0) >= 0 ? "bg-green-500/10 border-green-200 dark:border-green-800" : "bg-red-500/10 border-red-200 dark:border-red-800"
-                                )}>
-                                    <span class="text-[10px] text-muted-foreground uppercase tracking-wider">Annualized</span>
-                                    <span class={cn("font-bold", (selectedStats.annualized_return || 0) >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400")}>
-                                        {formatPercent(selectedStats.annualized_return)}
-                                    </span>
-                                </div>
-
-                                <!-- Sharpe -->
-                                <div class="rounded-md border p-2 flex flex-col items-center justify-center text-center bg-card">
-                                    <span class="text-[10px] text-muted-foreground uppercase tracking-wider">Sharpe</span>
-                                    <span class="font-bold">{formatNumber(selectedStats.sharpe_ratio)}</span>
-                                </div>
-                                
-                                <!-- MDD -->
-                                <div class="rounded-md border p-2 flex flex-col items-center justify-center text-center bg-card">
-                                    <span class="text-[10px] text-muted-foreground uppercase tracking-wider">Max Drawdown</span>
-                                    <span class="font-bold text-red-600 dark:text-red-400">{formatPercent(selectedStats.max_drawdown)}</span>
-                                </div>
-
-                                <!-- Calmar -->
-                                <div class="rounded-md border p-2 flex flex-col items-center justify-center text-center bg-card">
-                                    <span class="text-[10px] text-muted-foreground uppercase tracking-wider">Calmar</span>
-                                    <span class="font-bold">{formatNumber(selectedStats.calmar_ratio)}</span>
-                                </div>
-
-                                <!-- Earliest Filing -->
-                                <div class="rounded-md border p-2 flex flex-col items-center justify-center text-center bg-card">
-                                    <span class="text-[10px] text-muted-foreground uppercase tracking-wider">Earliest Filing</span>
-                                    <span class="font-bold whitespace-nowrap">{selectedStats.earliest_filing_date || "N/A"}</span>
-                                </div>
-                            {:else}
-                                <Skeleton class="h-12 w-full col-span-full" />
-                            {/if}
-                        </div>
-                    </Card.Content>
-                </Card.Root>
-            </div>
-
-            <!-- Radial Chart -->
-            <div class="h-full">
-                <FundAllocationPieChart 
-                    data={allocationsData || []} 
-                    technical_update_date={meta?.technical_update_date}
-                    practical_update_date={meta?.practical_update_date}
-                />
-            </div>
+<main class="container">
+    <a class="back" href="{base}/">All funds</a>
+    <div class="title">
+        <div>
+            <h1>{name}</h1>
+            <p class="muted">
+                <span>CIK {cik}.</span>
+                {#if fund.earliest_filing_date}<span>Reports since {formatDate(fund.earliest_filing_date)}.</span>{/if}
+            </p>
         </div>
+        {#if fund.backtest_results}
+            <button class="button" type="button" onclick={() => toggle(cik, fund, meta?.practical_update_date)}>
+                {#if chosen.has(cik)}<CloseIcon size={18} />Remove from portfolio{:else}<Plus size={18} />Add to portfolio{/if}
+            </button>
+        {/if}
+    </div>
 
-        <!-- Allocations Table -->
-        <div class="pt-8">
-            <h2 class="text-2xl font-bold mb-4">Current Allocations</h2>
-            {#if isAllocationsLoading}
-                 <Skeleton class="h-64 w-full" />
-            {:else if allocationsError}
-                 <div class="text-destructive">Failed to load allocations: {allocationsError}</div>
-            {:else if allocationsData}
-                 <AllocationsDataTable data={allocationsData} />
-            {/if}
-        </div>
-    </main>
-</div>
+    {#if fund.backtest_results}
+        <table class="strategies">
+            <thead>
+                <tr>
+                    <th>Strategy</th>
+                    <th></th>
+                    {#each figureKeys as key}<th class="number">{figures[key].label}</th>{/each}
+                </tr>
+            </thead>
+            <tbody>
+                {#each metricKeys as key}
+                    <tr class:selected={key === metric}>
+                        <th scope="row">
+                            <label>
+                                <input type="radio" name="strategy" value={key} bind:group={metric} />
+                                {metrics[key].label}
+                                <span class="key" style:background={metrics[key].color}></span>
+                            </label>
+                        </th>
+                        <td class="explanation">{metrics[key].explanation}</td>
+                        <Figures {fund} metric={key} />
+                    </tr>
+                {/each}
+            </tbody>
+        </table>
+
+        <section aria-label="Growth">
+            <fieldset>
+                <legend class="visually-hidden">Period</legend>
+                {#each Object.entries(periods) as [key, label]}
+                    {@const change = points || key === 'all' ? gain(key as Period) : undefined}
+                    {@const text = change === undefined ? '…' : change === null ? 'N/A' : formatPercent(change, key === 'all' ? 0 : 1, 'exceptZero')}
+                    <label>
+                        <input type="radio" name="period" value={key} bind:group={period} />
+                        {label}
+                        <b class:loss={isLoss(text)}>{text}</b>
+                    </label>
+                {/each}
+            </fieldset>
+
+            <div class="growth">
+                {#if hasFailed}
+                    <p role="alert">The chart could not be loaded.</p>
+                    <button class="button" type="button" onclick={load}>Retry</button>
+                {:else if points}
+                    <BacktestChart points={within(period)} selected={metric} tall />
+                {:else}
+                    <p class="muted">Loading the chart…</p>
+                {/if}
+            </div>
+        </section>
+    {:else}
+        <p class="none">None of this fund’s reports lists holdings that could be copied, so there is nothing to show yet.</p>
+    {/if}
+
+    {#if meta?.practical_update_date || fund.backtest_results}
+        <section>
+            <h2>Holdings</h2>
+            <Holdings {cik} reported={meta?.practical_update_date}>
+                {#if meta?.technical_update_date}Last checked on {formatDate(meta.technical_update_date)}.{/if}
+            </Holdings>
+        </section>
+    {/if}
+</main>
+
+<style>
+    main {
+        padding-block: var(--space-lg) var(--space-3xl);
+    }
+    .back {
+        display: inline-block;
+        margin-bottom: var(--space-md);
+        padding-block: var(--space-2xs);
+        color: var(--color-muted);
+        font-size: var(--text-sm);
+    }
+    .title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: start;
+        justify-content: space-between;
+        gap: var(--space-md) var(--space-xl);
+    }
+    h1 + p {
+        margin-top: var(--space-xs);
+    }
+    h1 + p span {
+        display: inline-block;
+    }
+    .none {
+        margin-top: var(--space-xl);
+    }
+    section {
+        margin-top: var(--space-xl);
+    }
+
+    .strategies {
+        margin-top: var(--space-xl);
+    }
+    .strategies tr > :global(*) {
+        vertical-align: top;
+    }
+    .strategies label {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .explanation {
+        color: var(--color-muted);
+        font-size: var(--text-sm);
+        line-height: 1.45;
+    }
+    .strategies tbody tr:not(.selected) > :global(*) {
+        color: var(--color-muted);
+    }
+
+    fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-lg);
+        margin: 0 0 var(--space-lg);
+        padding: 0;
+        border: 0;
+    }
+    fieldset label {
+        position: relative;
+        display: grid;
+        padding-bottom: var(--space-2xs);
+        border-bottom: 2px solid transparent;
+        color: var(--color-muted);
+        font-size: var(--text-sm);
+        cursor: pointer;
+    }
+    fieldset b {
+        color: var(--color-ink);
+        font-size: var(--text-xl);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+    fieldset b.loss {
+        color: var(--color-loss);
+    }
+    fieldset label:has(:checked) {
+        border-color: var(--color-ink);
+        color: var(--color-ink);
+    }
+    fieldset label:has(:focus-visible) {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+    fieldset input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+    }
+    .growth {
+        min-height: 433px;
+    }
+    .growth .button {
+        margin-top: var(--space-sm);
+    }
+
+    h2 {
+        margin-bottom: var(--space-xs);
+    }
+
+    @media (max-width: 60rem) {
+        .strategies thead {
+            display: none;
+        }
+        .strategies,
+        .strategies tbody {
+            display: block;
+        }
+        .strategies tr {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-xs) var(--space-sm);
+            padding-block: var(--space-md);
+            border-bottom: 1px solid var(--color-rule);
+        }
+        .strategies th,
+        .strategies .explanation {
+            padding: 0;
+            border: 0;
+        }
+        .strategies th,
+        .strategies .explanation {
+            flex: 0 0 100%;
+        }
+        .strategies .explanation {
+            order: 1;
+        }
+    }
+    @media (max-width: 40rem) {
+        fieldset {
+            justify-content: space-between;
+            gap: var(--space-xs);
+        }
+        fieldset b {
+            font-size: var(--text-lg);
+        }
+        .growth {
+            min-height: 360px;
+        }
+    }
+</style>

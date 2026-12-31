@@ -1,200 +1,77 @@
 <script lang="ts">
-    import FundCard from "$lib/components/FundCard.svelte";
-    import * as Select from "$lib/components/ui/select/index.js";
-    import * as Popover from "$lib/components/ui/popover/index.js";
-    import * as Label from "$lib/components/ui/label/index.js";
-    import * as Input from "$lib/components/ui/input/index.js";
-    import { Button } from "$lib/components/ui/button/index.js";
-    import Header from "$lib/components/Header.svelte";
-    import * as InputGroup from "$lib/components/ui/input-group/index.js";
-    import SearchIcon from "@lucide/svelte/icons/search";
-    import FilterIcon from "@lucide/svelte/icons/filter";
-    import * as Pagination from "$lib/components/ui/pagination/index.js";
-    import { page } from "$app/stores";
-    import { goto } from "$app/navigation";
-    import { browser } from "$app/environment";
-    import { onMount } from "svelte";
-    import { loadFunds, loadJson } from "$lib/data";
+    import SearchIcon from '@lucide/svelte/icons/search';
+    import { onMount } from 'svelte';
+    import { browser } from '$app/environment';
+    import { page } from '$app/state';
+    import FundTable from '$lib/components/FundTable.svelte';
+    import Header from '$lib/components/Header.svelte';
+    import Pages from '$lib/components/Pages.svelte';
+    import StrategySwitch from '$lib/components/StrategySwitch.svelte';
+    import { loadFunds, loadJson, type Fund } from '$lib/data';
+    import { figureKeys, figures, metricKeys, metrics, type Figure, type Metric } from '$lib/metrics';
 
-    export let data;
+    let { data } = $props();
 
-    let { funds, allocationsMeta } = data;
+    let funds = $state.raw<Record<string, Fund>>(data.funds);
+    let meta = $state.raw<Record<string, any>>(data.allocationsMeta);
     onMount(async () => {
         try {
-            [funds, allocationsMeta] = await Promise.all([loadFunds(), loadJson("sec/allocations_meta.json")]);
+            [funds, meta] = await Promise.all([loadFunds(), loadJson('sec/allocations_meta.json')]);
         } catch (e) {
-            console.error("Showing the data this page was built with:", e);
+            console.error('Showing the data this page was built with:', e);
         }
     });
 
-    let metricType: "fund" | "copy" | "copy_scaled" = "copy_scaled";
-    let sortMetric = "sharpe_ratio";
-    let searchQuery = "";
+    let metric = $state<Metric>('copy_scaled');
+    let sort = $state<Figure>('sharpe_ratio');
+    let search = $state('');
 
-    let filterMetricType = "copy";
-    let minSharpe: number | null = 0.5;
-    let minCalmar: number | null = 0.3;
-    let maxDrawdownPercent: number | null = -40;
-    let minTotalReturnPercent: number | null = 150;
-    let minAnnualizedReturnPercent: number | null = 10;
-    let minMonths: number | null = 120;
+    // The filter. An empty field sets no limit.
+    type Limits = Record<'months' | 'total' | 'annualized' | 'sharpe' | 'calmar' | 'fall', number | null>;
+    const usual: Limits = { months: 120, total: 150, annualized: 10, sharpe: 0.5, calmar: 0.3, fall: 40 };
+    const none: Limits = { months: null, total: null, annualized: null, sharpe: null, calmar: null, fall: null };
+    let limits = $state({ ...usual });
+    let judgedOn = $state<Metric>('copy');
+    let isFilterOpen = $state(false); // only matters on phones
 
-    // Check for filters=clear URL parameter
-    $: filtersCleared = browser && $page.url.searchParams.get('filters') === 'clear';
-
-    // Pagination
-    const itemsPerPage = 24;
-    $: currentPage = browser && $page.url.searchParams.get('page') ? Number($page.url.searchParams.get('page')) : 1;
-
-    // Clear filters function
-    function clearFilters() {
-        minSharpe = null;
-        minCalmar = null;
-        maxDrawdownPercent = null;
-        minTotalReturnPercent = null;
-        minAnnualizedReturnPercent = null;
-        minMonths = null;
-        searchQuery = "";
-    }
-
-    // React to filtersCleared change
-    $: if (filtersCleared) {
-        clearFilters();
-    }
-
-    $: maxDrawdown =
-        maxDrawdownPercent !== null ? maxDrawdownPercent / 100 : null;
-    $: minTotalReturn =
-        minTotalReturnPercent !== null ? minTotalReturnPercent / 100 : null;
-    $: minAnnualizedReturn =
-        minAnnualizedReturnPercent !== null
-            ? minAnnualizedReturnPercent / 100
-            : null;
-
-    const metricTypeOptions = [
-        { value: "fund", label: "Original" },
-        { value: "copy", label: "Copied" },
-        { value: "copy_scaled", label: "Copied (Scaled)" },
-    ];
-    const longMetricTypeOptions = [
-        { value: "fund", label: "Original" },
-        { value: "copy", label: "Copied (Rebalances on Filing Dates)" },
-        {
-            value: "copy_scaled",
-            label: "Copied (Rebalances on Filing Dates, Investments scaled to 100% of the Portfolio)",
-        },
-    ];
-
-    const sopt = [
-        { value: "sharpe_ratio", label: "Sharpe Ratio" },
-        { value: "calmar_ratio", label: "Calmar Ratio" },
-        { value: "total_return", label: "Total Returns" },
-        { value: "max_drawdown", label: "Maximum Drawdown" },
-        { value: "annualized_return", label: "Annualized Return" },
-    ];
-
-    const sortmetrics_descending = [
-        "sharpe_ratio",
-        "calmar_ratio",
-        "total_return",
-        "annualized_return",
-        "max_drawdown",
-    ];
-
-    function calculateMonths(firstDay: string): number {
-        if (!firstDay) return 0;
-        const start = new Date(firstDay);
-        const end = new Date();
-
-        let months;
-        months = (end.getFullYear() - start.getFullYear()) * 12;
-        months -= start.getMonth();
-        months += end.getMonth();
-        return months <= 0 ? 0 : months;
-    }
-
-    $: sortBy = `${sortMetric}_${metricType}`;
-
-    $: filteredFunds = funds
-        ? Object.entries(funds).filter(([cik, fundData]: [string, any]) => {
-              const results = fundData.backtest_results;
-              if (!results) return false;
-
-              const sharpe = results[`sharpe_ratio_${filterMetricType}`];
-              const calmar = results[`calmar_ratio_${filterMetricType}`];
-              const drawdown = results[`max_drawdown_${filterMetricType}`];
-              const totalReturn = results[`total_return_${filterMetricType}`];
-              const annualizedReturn =
-                  results[`annualized_return_${filterMetricType}`];
-              const months = calculateMonths(results[`start_date_${filterMetricType}`]);
-
-              if (searchQuery) {
-                  const query = searchQuery.toLowerCase();
-                  const nameMatch = fundData.name?.toLowerCase().includes(query);
-                  const cikMatch = cik.includes(query);
-                  if (!nameMatch && !cikMatch) return false;
-              }
-
-              // Only apply filters if they have a non-null value
-              if (minSharpe !== null && minSharpe !== '' && (sharpe === null || sharpe < minSharpe))
-                  return false;
-              if (minCalmar !== null && minCalmar !== '' && (calmar === null || calmar < minCalmar))
-                  return false;
-              if (
-                  maxDrawdown !== null &&
-                  maxDrawdownPercent !== null && maxDrawdownPercent !== '' &&
-                  (drawdown === null || drawdown < maxDrawdown)
-              )
-                  return false;
-              if (
-                  minTotalReturn !== null &&
-                  minTotalReturnPercent !== null && minTotalReturnPercent !== '' &&
-                  (totalReturn === null || totalReturn < minTotalReturn)
-              )
-                  return false;
-              if (
-                  minAnnualizedReturn !== null &&
-                  minAnnualizedReturnPercent !== null && minAnnualizedReturnPercent !== '' &&
-                  (annualizedReturn === null ||
-                      annualizedReturn < minAnnualizedReturn))
-                  return false;
-              if (minMonths !== null && minMonths !== '' && (months === null || months < minMonths))
-                  return false;
-
-              return true;
-          })
-        : [];
-
-    $: sortedFunds = filteredFunds.sort(([, a]: [string, any], [, b]: [string, any]) => {
-        const valA = a.backtest_results?.[sortBy];
-        const valB = b.backtest_results?.[sortBy];
-
-        if (valA != null && valB != null) {
-            if (sortmetrics_descending.includes(sortMetric)) {
-                return valB - valA;
-            } else {
-                return valA - valB;
-            }
-        }
-        if (valA != null) return -1;
-        if (valB != null) return 1;
-        return 0;
+    const isCleared = $derived(browser && page.url.searchParams.get('filters') === 'clear');
+    $effect(() => {
+        if (isCleared) limits = { ...none };
     });
 
-    $: totalPages = Math.ceil(sortedFunds.length / itemsPerPage);
-    $: paginatedFunds = sortedFunds.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
+    const least = $derived([
+        ['sharpe_ratio', limits.sharpe],
+        ['calmar_ratio', limits.calmar],
+        ['max_drawdown', limits.fall && -Math.abs(limits.fall) / 100],
+        ['total_return', limits.total && limits.total / 100],
+        ['annualized_return', limits.annualized && limits.annualized / 100]
+    ] as [Figure, number | null][]);
+
+    function monthsSince(day: string) {
+        const [start, now] = [new Date(day), new Date()];
+        return (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth();
+    }
+
+    const tested = $derived(Object.entries(funds).filter(([, fund]) => fund.backtest_results));
+    const ranked = $derived(
+        tested
+            .filter(([, { backtest_results: results }]) => {
+                const passes = least.every(([figure, limit]) => limit === null || results![`${figure}_${judgedOn}`] >= limit);
+                return passes && (limits.months === null || monthsSince(results![`start_date_${judgedOn}`]) >= limits.months);
+            })
+            .sort(([, a], [, b]) => b.backtest_results![`${sort}_${metric}`] - a.backtest_results![`${sort}_${metric}`])
     );
+    const ranks = $derived(new Map(ranked.map(([cik], i) => [cik, i + 1])));
 
-    function changePage(newPage: number) {
-        if (newPage >= 1 && newPage <= totalPages) {
-            const url = new URL($page.url);
-            url.searchParams.set('page', String(newPage));
-            goto(url);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-    }
+    const matches = ([cik, { name }]: [string, Fund]) => name.toLowerCase().includes(search.trim().toLowerCase()) || cik.includes(search.trim());
+    const found = $derived(search.trim() ? ranked.filter(matches) : ranked);
+
+    const PER_PAGE = 24;
+    const lastPage = $derived(Math.max(1, Math.ceil(found.length / PER_PAGE)));
+    const currentPage = $derived(Math.min(lastPage, Math.max(1, Math.trunc(Number(browser && page.url.searchParams.get('page')) || 1))));
+    const rows = $derived(found.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE));
+
+    const pageLink = (to: number) => `?page=${to}${isCleared ? '&filters=clear' : ''}`;
 </script>
 
 <svelte:head>
@@ -202,225 +79,204 @@
     {#if currentPage > 1}
         <link rel="prev" href="https://denk1k.github.io/hedgesage/?page={currentPage - 1}" />
     {/if}
-    {#if currentPage < totalPages}
+    {#if currentPage < lastPage}
         <link rel="next" href="https://denk1k.github.io/hedgesage/?page={currentPage + 1}" />
     {/if}
 </svelte:head>
 
-<Header funds={sortedFunds} defaultAllocationStrategy={sortBy} />
+{#snippet limit(key: keyof Limits, id: string, step: number, label: string, unit = '')}
+    <span class="limit"><input class="field number" {id} type="number" min="0" {step} placeholder="any" aria-label={label} bind:value={limits[key]} />{unit}</span>
+{/snippet}
 
-<main class="container mx-auto p-4">
+<Header />
 
-    <div class="flex flex-wrap items-center mb-4 gap-2">
-        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <h2 class="text-xl font-semibold">Hedge funds sorted by</h2>
-            <Select.Root type="single" bind:value={metricType}>
-                <Select.Trigger class="w-[150px]">
-                    {metricTypeOptions.find((o) => o.value === metricType)?.label}
-                </Select.Trigger>
-                <Select.Content>
-                    {#each longMetricTypeOptions as option}
-                        <Select.Item value={option.value}
-                            >{option.label}</Select.Item
-                        >
-                    {/each}
-                </Select.Content>
-            </Select.Root>
-            <Select.Root type="single" bind:value={sortMetric}>
-                <Select.Trigger class="w-[150px]">
-                    {sopt.find((o) => o.value === sortMetric)?.label}
-                </Select.Trigger>
-                <Select.Content>
-                    {#each sopt as option}
-                        <Select.Item value={option.value}
-                            >{option.label}</Select.Item
-                        >
-                    {/each}
-                </Select.Content>
-            </Select.Root>
+<main class="container">
+    <div class="intro">
+        <div>
+            <h1>Which hedge funds were worth copying?</h1>
+            <p>
+                Large investment managers in the US must report their stock holdings every quarter. HedgeSage replays those
+                reports to show what buying the same shares would have returned.
+            </p>
         </div>
 
-        <!-- Search section with filter - second row on mobile, inline on desktop -->
-        <div class="flex items-center gap-2 w-full md:w-auto md:ml-auto">
-            {#if funds}
-                {@const totalFundsWithBacktest = Object.values(funds).filter((f: any) => f.backtest_results).length}
-                <span class="text-sm text-muted-foreground">
-                    Showing {sortedFunds.length} of {totalFundsWithBacktest} funds
+        <section aria-label="Filter">
+            <p class="sentence" class:open={isFilterOpen}>
+                Show funds with at least {@render limit('months', 'min-months', 1, 'Months of filings, at least')} months of filings
+                that returned at least {@render limit('total', 'min-return', 10, 'Total return in percent, at least', '%')} in total
+                and {@render limit('annualized', 'min-annualized-return', 1, 'Return per year in percent, at least', '%')} a year,
+                with a Sharpe ratio of at least {@render limit('sharpe', 'min-sharpe', 0.1, 'Sharpe ratio, at least', ',')} a Calmar
+                ratio of at least {@render limit('calmar', 'min-calmar', 0.1, 'Calmar ratio, at least')} and no fall deeper than
+                {@render limit('fall', 'max-drawdown', 5, 'Deepest fall in percent, at most', '%,')}
+                <span class="limit">
+                    judged on
+                    <select class="field" aria-label="Strategy the filter looks at" bind:value={judgedOn}>
+                        {#each metricKeys as key}<option value={key}>{metrics[key].label}</option>{/each}
+                    </select>
                 </span>
-            {/if}
-            <div class="w-[200px]">
-                <InputGroup.Root>
-                    <InputGroup.Input
-                        placeholder="Search..."
-                        bind:value={searchQuery}
-                    />
-                    <InputGroup.Addon>
-                        <SearchIcon class="size-4" />
-                    </InputGroup.Addon>
-                </InputGroup.Root>
-            </div>
-            <Popover.Root>
-                <Popover.Trigger>
-                    {#snippet child({ props })}
-                        <Button {...props} variant="outline" size="icon" aria-label="Filters">
-                            <FilterIcon class="size-4" />
-                        </Button>
-                    {/snippet}
-                </Popover.Trigger>
-                <Popover.Content class="w-80">
-                    <div class="grid gap-4">
-                        <div class="space-y-2">
-                            <h4 class="font-medium leading-none">Filters</h4>
-                            <p class="text-sm text-muted-foreground">
-                                Set the filters for the funds.
-                            </p>
-                        </div>
-                        <div class="grid gap-y-4">
-                        <div class="grid grid-cols-3 items-center gap-4">
-                                <Label.Root>Filter by Type</Label.Root>
-                                <Select.Root
-                                    type="single"
-                                    bind:value={filterMetricType}
-                                >
-                                    <Select.Trigger class="col-span-2">
-                                        {metricTypeOptions.find(
-                                            (o) => o.value === filterMetricType,
-                                        )?.label}
-                                    </Select.Trigger>
-                                    <Select.Content>
-                                        {#each metricTypeOptions as option}
-                                            <Select.Item value={option.value}
-                                                >{option.label}</Select.Item
-                                            >
-                                        {/each}
-                                    </Select.Content>
-                                </Select.Root>
-                            </div>
-                            <div class="grid grid-cols-3 items-center gap-4">
-                                <Label.Root for="min-sharpe"
-                                    >Min Sharpe</Label.Root
-                                >
-                                <Input.Root
-                                    id="min-sharpe"
-                                    type="number"
-                                    placeholder="0"
-                                    bind:value={minSharpe}
-                                    class="col-span-2"
-                                />
-                            </div>
-                            <div class="grid grid-cols-3 items-center gap-4">
-                                <Label.Root for="min-calmar"
-                                    >Min Calmar</Label.Root
-                                >
-                                <Input.Root
-                                    id="min-calmar"
-                                    type="number"
-                                    placeholder="0"
-                                    bind:value={minCalmar}
-                                    class="col-span-2"
-                                />
-                            </div>
-                            <div class="grid grid-cols-3 items-center gap-4">
-                                <Label.Root for="max-drawdown"
-                                    >Max Drawdown (%)</Label.Root
-                                >
-                                <Input.Root
-                                    id="max-drawdown"
-                                    type="number"
-                                    placeholder="-40"
-                                    bind:value={maxDrawdownPercent}
-                                    class="col-span-2"
-                                />
-                            </div>
-                            <div class="grid grid-cols-3 items-center gap-4">
-                                <Label.Root for="min-return"
-                                    >Min Total Return (%)</Label.Root
-                                >
-                                <Input.Root
-                                    id="min-return"
-                                    type="number"
-                                    placeholder="None"
-                                    bind:value={minTotalReturnPercent}
-                                    class="col-span-2"
-                                />
-                            </div>
-                            <div class="grid grid-cols-3 items-center gap-4">
-                                <Label.Root for="min-annualized-return"
-                                    >Min Annualized Return (%)</Label.Root
-                                >
-                                <Input.Root
-                                    id="min-annualized-return"
-                                    type="number"
-                                    placeholder="None"
-                                    bind:value={minAnnualizedReturnPercent}
-                                    class="col-span-2"
-                                />
-                            </div>
-                            <div class="grid grid-cols-3 items-center gap-4">
-                                <Label.Root for="min-months"
-                                    >Min Months</Label.Root
-                                >
-                                <Input.Root
-                                    id="min-months"
-                                    type="number"
-                                    placeholder="120"
-                                    bind:value={minMonths}
-                                    class="col-span-2"
-                                />
-                            </div>
-                            <div class="pt-2">
-                                <Button variant="outline" class="w-full" onclick={clearFilters}>
-                                    Clear Filters
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                </Popover.Content>
-            </Popover.Root>
-        </div>
+            </p>
+            <p class="result">
+                <span role="status">
+                    {ranked.length === tested.length ? 'All' : `${ranked.length} of`} {tested.length} funds pass this filter.
+                </span>
+                <button class="link toggle" type="button" aria-expanded={isFilterOpen} onclick={() => (isFilterOpen = !isFilterOpen)}>
+                    {isFilterOpen ? 'Close the filter' : 'Change the filter'}
+                </button>
+                {#if Object.values(limits).some((value) => value !== null)}
+                    <button class="link" type="button" onclick={() => (limits = { ...none })}>Clear it</button>
+                {:else}
+                    <button class="link" type="button" onclick={() => (limits = { ...usual })}>Restore it</button>
+                {/if}
+            </p>
+        </section>
     </div>
 
-    {#if funds}
-        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {#each paginatedFunds as [cik, fundData] (cik)}
-                <FundCard {cik} {fundData} {metricType} meta={allocationsMeta?.[cik]} />
-            {/each}
-        </div>
+    <div class="controls">
+        <StrategySwitch bind:value={metric} />
+        <label class="sort">
+            Sort by
+            <select class="field" bind:value={sort}>
+                {#each figureKeys as key}<option value={key}>{figures[key].label}</option>{/each}
+            </select>
+        </label>
+        <label class="search">
+            <SearchIcon size={16} aria-hidden="true" />
+            <input class="field" type="search" placeholder="Name or CIK" aria-label="Search the funds by name or CIK" bind:value={search} />
+        </label>
+    </div>
 
-        <!-- Pagination Controls -->
-        {#if totalPages > 1}
-            <div class="flex justify-center mt-8">
-                <Pagination.Root count={filteredFunds.length} perPage={itemsPerPage} page={currentPage}>
-                    {#snippet children({ pages, currentPage })}
-                        <Pagination.Content class="flex-wrap justify-center">
-                            <Pagination.Item>
-                                <Pagination.PrevButton onclick={() => changePage(currentPage - 1)} />
-                            </Pagination.Item>
-                            {#each pages as page (page.key)}
-                                {#if page.type === "ellipsis"}
-                                    <Pagination.Item>
-                                        <Pagination.Ellipsis />
-                                    </Pagination.Item>
-                                {:else}
-                                    <Pagination.Item>
-                                        <Pagination.Link {page} isActive={currentPage === page.value} href="?page={page.value}" onclick={(e) => {
-                                            e.preventDefault();
-                                            changePage(page.value);
-                                        }}>
-                                            {page.value}
-                                        </Pagination.Link>
-                                    </Pagination.Item>
-                                {/if}
-                            {/each}
-                            <Pagination.Item>
-                                <Pagination.NextButton onclick={() => changePage(currentPage + 1)} />
-                            </Pagination.Item>
-                        </Pagination.Content>
-                    {/snippet}
-                </Pagination.Root>
-            </div>
+    {#if rows.length}
+        <FundTable funds={rows} {ranks} {meta} {metric} sortedBy={sort} onsort={(figure) => (sort = figure)} />
+        {#if lastPage > 1}
+            <Pages current={currentPage} last={lastPage} href={pageLink} />
         {/if}
     {:else}
-        <p>Loading funds...</p>
+        {@const hidden = tested.filter(matches).length}
+        <div class="empty">
+            <h2>{search.trim() ? `No fund matching “${search.trim()}” passes the filter` : 'No fund passes this filter'}</h2>
+            {#if search.trim() && !hidden}
+                <p class="muted">There is none among the {tested.length} funds either. Try a shorter part of the name.</p>
+                <button class="button" type="button" onclick={() => (search = '')}>Clear the search</button>
+            {:else}
+                <p class="muted">
+                    {search.trim() ? `The filter hides ${hidden} matching ${hidden === 1 ? 'fund' : 'funds'}.` : 'Lower one of its limits, or clear it to see every fund.'}
+                </p>
+                <button class="button" type="button" onclick={() => (limits = { ...none })}>Clear the filter</button>
+            {/if}
+        </div>
     {/if}
 </main>
+
+<style>
+    main {
+        padding-block: var(--space-xl) var(--space-3xl);
+    }
+    .intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-xl) var(--space-2xl);
+        margin-bottom: var(--space-xl);
+    }
+    h1 + p {
+        max-width: 52ch;
+        margin-top: var(--space-md);
+        color: var(--color-ink-2);
+    }
+    .sentence {
+        color: var(--color-ink-2);
+        line-height: 2.4;
+        text-wrap: wrap;
+    }
+    .limit {
+        white-space: nowrap;
+    }
+    .sentence .field {
+        height: 32px;
+        padding: 0 var(--space-xs);
+        color: var(--color-ink);
+        line-height: 1;
+        vertical-align: baseline;
+    }
+    .sentence input {
+        width: 3.6em;
+        margin-right: var(--space-3xs);
+        text-align: center;
+    }
+    .sentence select {
+        padding-right: var(--space-xl);
+    }
+    .result {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-md);
+        margin-top: var(--space-xs);
+    }
+    .toggle {
+        display: none;
+    }
+    .controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 15rem;
+        align-items: center;
+        gap: var(--space-md) var(--space-lg);
+        margin-bottom: var(--space-md);
+    }
+    .search {
+        position: relative;
+    }
+    .search :global(svg) {
+        position: absolute;
+        top: 50%;
+        left: var(--space-sm);
+        z-index: 1;
+        color: var(--color-muted);
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+    .search input {
+        width: 100%;
+        padding-left: 36px;
+    }
+    .sort {
+        display: none;
+        align-items: center;
+        gap: var(--space-xs);
+    }
+    main :global(nav) {
+        margin-top: var(--space-xl);
+    }
+    .empty {
+        display: grid;
+        justify-items: start;
+        gap: var(--space-sm);
+        padding-block: var(--space-2xl);
+        border-top: 1px solid var(--color-edge);
+    }
+    @media (max-width: 60rem) {
+        .intro {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-lg);
+        }
+        .controls :global(.switch) {
+            grid-column: 1 / -1;
+        }
+        .sort {
+            display: flex;
+        }
+    }
+    @media (max-width: 40rem) {
+        main {
+            padding-top: var(--space-lg);
+        }
+        .toggle {
+            display: inline-flex;
+        }
+        .sentence:not(.open) {
+            display: none;
+        }
+        .controls {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

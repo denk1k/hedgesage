@@ -1,73 +1,90 @@
 <script lang="ts">
- import GithubIcon from "@lucide/svelte/icons/github";
- import { Button } from "$lib/components/ui/button/index.js";
- import CreatePortfolioDrawer from "$lib/components/CreatePortfolioDrawer.svelte";
- import { base } from "$app/paths";
- import { page } from "$app/state";
+    import GithubIcon from '@lucide/svelte/icons/github';
+    import { base } from '$app/paths';
+    import { page } from '$app/state';
+    import logo from '$lib/assets/logo.svg?no-inline';
+    import PortfolioPanel from './PortfolioPanel.svelte';
 
- // Without a list, the portfolio drawer loads all funds when it is opened.
- export let funds: [string, any][] | null = null;
- export let defaultAllocationStrategy = "sharpe_ratio_copy";
-
- const pages = [
-    { path: "/", label: "Funds" },
-    { path: "/walk-forward", label: "Walk-forward test" },
- ];
+    const pages = [
+        { path: '/', label: 'Funds' },
+        { path: '/walk-forward', label: 'Walk-forward test' }
+    ];
 </script>
 
-{#snippet navigation(className: string)}
-    <nav aria-label="Main" class={className}>
-        {#each pages as { path, label }}
-            <a
-                href="{base}{path}"
-                aria-current={page.url.pathname === base + path ? "page" : undefined}
-                class="rounded-md px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-foreground"
-            >
-                {label}
-            </a>
-        {/each}
-    </nav>
-{/snippet}
-
-<header class="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60">
-    <div class="container mx-auto flex h-20 items-center justify-between gap-4 p-4">
-        <div class="flex items-center gap-6">
-            <a href="{base}/" class="flex shrink-0 items-center space-x-2">
-                <img
-                    src="https://raw.githubusercontent.com/denk1k/hedgesage/refs/heads/main/logo-transparent-cropped.png"
-                    alt="HedgeSage Logo"
-                    class="h-10 w-auto sm:h-12"
-                />
-            </a>
-
-            <div class="hidden lg:block h-8 w-px bg-border"></div>
-
-            <p class="hidden lg:block text-sm text-muted-foreground max-w-md leading-tight">
-                Hedge fund backtesting and portfolio creation via live positions based on past performance and risk analysis.
-            </p>
-        </div>
-
-        <div class="flex items-center gap-2">
-            {@render navigation("hidden gap-1 md:flex")}
-            <CreatePortfolioDrawer
-                {funds}
-                {defaultAllocationStrategy}
-            />
-            <Button
-                href="https://github.com/denk1k/hedgesage"
-                variant="ghost"
-                size="icon"
-                aria-label="Source code on GitHub"
-            >
-                <GithubIcon class="size-5" />
-            </Button>
-        </div>
+<header>
+    <div class="container">
+        <a class="logo" href="{base}/" aria-label="HedgeSage">
+            <svg viewBox="10 32 759 206" aria-hidden="true"><use href="{logo}#logo" /></svg>
+        </a>
+        <nav aria-label="Main">
+            {#each pages as { path, label }}
+                <a href="{base}{path}" aria-current={page.url.pathname === base + path ? 'page' : undefined}>{label}</a>
+            {/each}
+        </nav>
+        <PortfolioPanel />
+        <a class="button icon bare edge" href="https://github.com/denk1k/hedgesage" aria-label="Source code on GitHub">
+            <GithubIcon size={20} />
+        </a>
     </div>
 </header>
 
-<div class="lg:hidden border-b bg-background">
-    <div class="container mx-auto space-y-3 p-4 text-sm text-muted-foreground">
-        {@render navigation("-ml-3 flex gap-1 md:hidden")}
-        <p>Hedge fund backtesting and portfolio creation via live positions based on past performance and risk analysis.</p>
-    </div>
-</div>
+<style>
+    header {
+        border-bottom: 1px solid var(--color-rule);
+    }
+    .container {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-xs);
+    }
+    .logo {
+        padding-block: var(--space-md);
+        color: var(--color-ink);
+    }
+    .logo svg {
+        width: 133px;
+        height: 36px;
+        fill: currentColor;
+    }
+    nav {
+        display: flex;
+        gap: var(--space-lg);
+        margin: 0 auto -1px var(--space-lg);
+    }
+    nav a {
+        padding-block: var(--space-lg);
+        border-bottom: 2px solid transparent;
+        color: var(--color-muted);
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    nav a[aria-current] {
+        border-color: var(--color-ink);
+        color: var(--color-ink);
+    }
+    @media (hover: hover) {
+        nav a:hover {
+            color: var(--color-ink);
+        }
+    }
+    @media (max-width: 48rem) {
+        .logo {
+            margin-right: auto;
+            padding-block: var(--space-sm);
+        }
+        .logo svg {
+            width: 118px;
+            height: 32px;
+        }
+        nav {
+            order: 1;
+            width: 100%;
+            margin-left: 0;
+        }
+        nav a {
+            padding-block: var(--space-sm);
+        }
+    }
+</style>

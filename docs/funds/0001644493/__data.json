@@ -1,0 +1,1 @@
+{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001644493",{"name":3},"UBS SWITZERLAND AG",{"technical_update_date":5},"2026-12-31"],"uses":{"params":["cusip"]}}]}
