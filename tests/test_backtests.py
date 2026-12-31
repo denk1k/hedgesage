@@ -1,0 +1,330 @@
+'''Offline tests on made-up data. Run all with: python -m unittest discover tests'''
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import backtester
+import fetch_hedge_fund_allocations as filings
+import filing_prices
+import runner_do_point_in_time_backtests as walk_forward
+import runner_incremental_backtests as incremental
+import runner_update_allocations as daily
+
+
+def info_table(*rows):
+    '''13F information table. Row: (cusip, value, shares) or (cusip, value, shares, 'Put'/'Call').'''
+    body = ''.join(
+        f'<infoTable><nameOfIssuer>X</nameOfIssuer><cusip>{r[0]}</cusip><value>{r[1]}</value>'
+        f'<shrsOrPrnAmt><sshPrnamt>{r[2]}</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt>'
+        + (f'<putCall>{r[3]}</putCall>' if len(r) > 3 else '') + '</infoTable>' for r in rows)
+    return f'<informationTable xmlns="http://www.sec.gov/x">{body}</informationTable>'.encode()
+
+
+class QuietTest(unittest.TestCase):
+    '''Runs in an empty folder, because all project paths are relative, and hides progress output.'''
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(folder.name)
+        silence = contextlib.redirect_stdout(io.StringIO())
+        silence.__enter__()
+        self.addCleanup(silence.__exit__, None, None, None)
+
+
+class FilingTests(QuietTest):
+    def test_split_positions_add_up_and_options_are_left_out(self):
+        xml = info_table(('037833100', 3000, 10), ('037833100', 1000, 5), ('594918104', 4000, 10),
+                         ('78462F103', 9000, 20, 'Put'))
+        rows = filings.build_allocations(filings.parse_13f_holdings(xml, '2025-02-14'),
+                                         {'037833100': 'AAPL', '594918104': 'MSFT'})
+        self.assertEqual(dict(zip(rows['ticker'], rows['allocation_percent'])), {'AAPL': 50, 'MSFT': 50})
+        self.assertEqual(rows['shares'].tolist(), [15, 10])
+
+    def test_values_are_in_dollars_whatever_unit_was_filed(self):
+        for filed, value in (('2022-11-14', 15), ('2025-02-14', 15000), ('2023-02-14', 15), ('2022-11-14', 15000)):
+            with self.subTest(filed=filed, value=value):
+                holdings = filings.parse_13f_holdings(info_table(('037833100', value, 100)), filed)
+                self.assertEqual(holdings['value'].tolist(), [15000])
+
+    def test_cusips_and_tickers_are_normalized(self):
+        self.assertEqual(filings.normalize_cusip(' 37833100 '), '037833100')
+        self.assertEqual(filings.normalize_cusip('g0176j109'), 'G0176J109')
+        self.assertEqual(filings.clean_ticker('XLNXEUR'), 'XLNX')
+        self.assertEqual(filings.clean_ticker(None), 'N/A')
+
+    def test_every_missing_quarter_is_fetched(self):
+        reports = ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31']
+        os.makedirs('sec/past_allocations/0000000001')
+        open('sec/past_allocations/0000000001/2025-12-31.csv', 'w').close()
+        with patch.object(filings, 'list_13f_filings', return_value=[{'reportDate': r} for r in reports]), \
+                patch.object(filings, 'store_filing', return_value=True):
+            self.assertEqual(filings.fetch_new_filings('1'), ['2026-03-31', '2026-06-30', '2026-09-30'])
+
+    def test_a_new_fund_gets_its_whole_history_and_the_date_it_starts(self):
+        reports = ['2026-09-30', '2026-06-30']
+        with patch.object(filings, 'list_13f_filings', return_value=[{'reportDate': r} for r in reports]), \
+                patch.object(filings, 'store_filing', return_value=True):
+            self.assertEqual(filings.fetch_new_filings('1'), reports[::-1])
+        with open('top_funds.json') as f:
+            self.assertEqual(json.load(f)['0000000001']['earliest_filing_date'], '2026-06-30')
+
+    def test_one_broken_fund_does_not_stop_the_daily_job(self):
+        with open('top_funds.json', 'w') as f:
+            json.dump({c: {'name': c} for c in 'abc'}, f)
+
+        def update(cik):
+            if cik == 'a':
+                raise ValueError('broken filing')
+            return '2026-09-30'
+        with patch.object(daily, 'generate_investment_allocations', side_effect=update):
+            self.assertEqual(daily.update_all(), ['a'])
+        self.assertEqual(sorted(daily.load_allocations_meta()), ['b', 'c'])
+
+
+class ScenarioTests(unittest.TestCase):
+    days = pd.date_range('2024-01-01', periods=4, tz='UTC')
+
+    def test_the_old_holdings_earn_the_return_of_the_day_they_are_sold(self):
+        prices = pd.DataFrame({'A': [10., 20, 30, 99], 'B': [1., 1, 1, 2]}, index=self.days)
+        weights = pd.DataFrame({'A': [.5, 0], 'B': [0, 1.]}, index=self.days[[0, 2]])
+        values, _ = backtester.scenario(weights, prices, 100., 'x')
+        # Half in cash: +50 on day 2, +50 on day 3 (10 dollars per share on 5 shares), then B doubles.
+        self.assertEqual(values.tolist(), [100, 150, 200, 400])
+
+    def test_holdings_without_a_price_stay_in_cash_or_are_spread_over_the_others(self):
+        # C has no price at all, and Yahoo knows only the last price of B.
+        prices = pd.DataFrame({'A': [10., 20, 20, 20], 'B': [np.nan, np.nan, np.nan, 7]}, index=self.days)
+        weights = pd.DataFrame({'A': [.5], 'B': [.3], 'C': [.2]}, index=self.days[:1])
+        self.assertEqual(backtester.scenario(weights, prices, 100., 'x')[0].tolist(), [100, 150, 150, 150])
+        self.assertEqual(backtester.scenario(weights, prices, 100., 'x', scaled=True)[0].tolist(),
+                         [100, 200, 200, 200])
+
+    def test_statistics_are_valid_json(self):
+        rising = pd.Series([1., 2, 3], index=self.days[:3])
+        json.dumps(backtester.compute_stats(rising), allow_nan=False)
+
+
+class FundTests(QuietTest):
+    '''Two funds with made-up filings and prices, on disk the way the real ones are.'''
+
+    calendar = pd.bdate_range('2020-01-01', '2024-06-28')
+    fund, silent_fund = '0000000001', '0000000002'
+
+    def setUp(self):
+        super().setUp()
+        rng = np.random.default_rng(1)
+        moves = 1 + rng.normal(.0005, .02, (len(self.calendar), 6))
+        self.closes = pd.DataFrame(100 * moves.cumprod(axis=0), index=self.calendar,
+                                   columns=['^GSPC', 'A', 'B', 'C', 'D', 'E'])
+        os.makedirs('data/historical')
+        for ticker, close in self.closes.items():
+            close.rename('close').to_csv(f'data/historical/{ticker}.csv', index_label='date')
+        for report in pd.date_range('2020-03-31', '2024-03-31', freq='QE'):
+            weights = rng.dirichlet(np.ones(5)) * 100
+            self.file(self.fund, report, report + pd.Timedelta(days=44), zip('ABCDE', weights))
+            if report < pd.Timestamp('2022-01-01'):
+                self.file(self.silent_fund, report, report + pd.Timedelta(days=44), [('A', 100)])
+        with open('top_funds.json', 'w') as f:
+            json.dump({self.fund: {'name': 'Active'}, self.silent_fund: {'name': 'Silent'}}, f)
+
+    def file(self, cik, report, filed, rows):
+        os.makedirs(f'sec/past_allocations/{cik}', exist_ok=True)
+        price = self.closes[:report].iloc[-1]
+        pd.DataFrame([{'ticker': t, 'cusip': f'00000000{t}', 'allocation_percent': w, 'value': w * 1e6,
+                       'shares': w * 1e6 / price[t], 'filingDate': f'{filed:%Y-%m-%d}'} for t, w in rows]
+                     ).to_csv(f'sec/past_allocations/{cik}/{report:%Y-%m-%d}.csv', index=False)
+
+    def backtest(self, cik):
+        return backtester.backtest_hedge_fund(cik, filing_prices.quarter_end_prices())
+
+    def run_incremental(self):
+        def fetch(tickers, start, **_):
+            return self.closes.loc[start:, [t for t in tickers if t in self.closes]]
+        with patch.object(incremental, 'fetch_closes', side_effect=fetch), \
+                patch.object(incremental, 'download_price_history'):
+            incremental.run_incremental_backtests()
+
+    def test_updating_gives_the_same_result_as_starting_over(self):
+        self.backtest(self.fund)
+        truth = backtester.read_series(self.fund)
+        # Cut after a quarter end but before the filing for it was published.
+        truth[:'2024-04-10'].to_csv(backtester.series_path(self.fund), index_label='date')
+        self.run_incremental()
+        updated = backtester.read_series(self.fund)
+        self.assertEqual(updated.index[-1], truth.index[-1])
+        self.assertLess(float((updated / truth - 1).abs().max().max()), 1e-6)
+        with open('top_funds.json') as f:
+            self.assertIn('sharpe_ratio_copy', json.load(f)[self.fund]['backtest_results'])
+
+    def test_a_late_filing_rewrites_the_original_series_only_from_its_report_date(self):
+        late = 'sec/past_allocations/0000000001/2024-03-31.csv'
+        os.rename(late, 'late.csv')
+        self.backtest(self.fund)
+        before = backtester.read_series(self.fund)
+        os.rename('late.csv', late)
+        self.run_incremental()
+        after = backtester.read_series(self.fund)
+        pd.testing.assert_frame_equal(before[:'2024-03-31'], after[:'2024-03-31'])
+        self.assertFalse(np.allclose(before['PortfolioValue_fund'][-20:], after['PortfolioValue_fund'][-20:]))
+        self.backtest(self.fund)
+        self.assertLess(float((after / backtester.read_series(self.fund) - 1).abs().max().max()), 1e-6)
+
+    def test_nothing_is_written_when_yahoo_has_no_prices(self):
+        self.backtest(self.fund)
+        backtester.read_series(self.fund)[:'2024-05-01'].to_csv(backtester.series_path(self.fund), index_label='date')
+        with open(backtester.series_path(self.fund)) as f:
+            before = f.read()
+        self.closes = self.closes[['^GSPC', 'A']]
+        with self.assertRaises(SystemExit):
+            self.run_incremental()
+        with open(backtester.series_path(self.fund)) as f:
+            self.assertEqual(f.read(), before)
+
+    def test_a_company_that_yahoo_forgot_gets_its_prices_from_the_filings(self):
+        self.backtest(self.fund)
+        truth = backtester.read_series(self.fund)['PortfolioValue_fund']
+        os.remove('data/historical/B.csv')
+        self.closes[['B']].iloc[-1:].rename(columns={'B': 'close'}).to_csv('data/historical/C.csv', index_label='date')
+        self.backtest(self.fund)
+        values = backtester.read_series(self.fund)['PortfolioValue_fund']
+        # Rebalanced on the first trading day from each quarter end on, where both prices are known.
+        ends = truth.index[truth.index.searchsorted(pd.date_range('2020-06-30', '2024-03-31', freq='QE', tz='UTC'))]
+        self.assertLess(float((values[ends] / truth[ends] - 1).abs().max()), 0.02)
+        self.assertGreater(float((values / truth - 1).abs().max()), 0.001)
+
+    def test_a_changed_ticker_is_looked_up(self):
+        self.backtest(self.fund)
+        backtester.read_series(self.fund)[:'2024-05-01'].to_csv(backtester.series_path(self.fund), index_label='date')
+        self.closes = self.closes.rename(columns={'B': 'NEW'})
+        with patch.object(filings, '_ask_openfigi', return_value={'00000000B': 'NEW'}) as ask:
+            self.run_incremental()
+        self.assertEqual(ask.call_args.args[0], ['00000000B'])
+        self.assertEqual(filings.load_cusip_ct(), {'00000000B': 'NEW'})
+
+    def test_a_fund_that_cannot_be_continued_gets_its_whole_history(self):
+        os.remove('data/historical/B.csv')  # so its prices come from the filings, the oldest ones included
+        self.backtest(self.silent_fund)
+        self.backtest(self.fund)
+        truth = backtester.read_series(self.fund)
+        truth[:'2024-05-01'].drop(pd.Timestamp('2023-11-13', tz='UTC')).to_csv(  # the day the replay would start
+            backtester.series_path(self.fund), index_label='date')
+        self.closes = self.closes.drop(columns='B')
+        with patch.object(filings, '_ask_openfigi', return_value={}):
+            self.run_incremental()
+        pd.testing.assert_frame_equal(backtester.read_series(self.fund), truth)
+
+    def test_a_fund_that_stopped_filing_is_closed(self):
+        self.backtest(self.silent_fund)
+        last_filed = pd.Timestamp('2021-12-31', tz='UTC') + pd.Timedelta(days=44)
+        self.assertLessEqual(backtester.read_series(self.silent_fund)['PortfolioValue_copy'].dropna().index[-1],
+                             last_filed + backtester.MAX_FILING_AGE)
+
+    def test_the_last_weeks_of_a_fund_that_stopped_filing_are_added_without_starting_over(self):
+        self.backtest(self.fund)
+        self.backtest(self.silent_fund)
+        truth = backtester.read_series(self.silent_fund)
+        # By then the original series is over, but the copied ones still have three weeks to go.
+        truth[:'2022-08-10'].to_csv(backtester.series_path(self.silent_fund), index_label='date')
+        with patch.object(incremental, 'backtest_hedge_fund', side_effect=AssertionError('started over')):
+            self.run_incremental()
+        pd.testing.assert_frame_equal(backtester.read_series(self.silent_fund), truth)
+
+    def test_a_fund_starts_over_after_a_long_hole(self):
+        self.backtest(self.silent_fund)
+        self.file(self.silent_fund, pd.Timestamp('2024-03-31'), pd.Timestamp('2024-05-14'), [('B', 100)])
+        self.run_incremental()
+        values = backtester.read_series(self.silent_fund)
+        self.assertEqual(f"{values['PortfolioValue_copy'].first_valid_index():%Y-%m-%d}", '2024-05-14')
+        self.assertEqual(f'{values.index[-1]:%Y-%m-%d}', '2024-06-28')
+
+    def test_overdue_and_split_filings(self):
+        cik = '0000000003'
+        same_day = pd.Timestamp('2021-05-14')
+        self.file(cik, pd.Timestamp('2020-12-31'), same_day, [('A', 100)])
+        self.file(cik, pd.Timestamp('2021-03-31'), same_day, [('B', 30), ('B', 30), ('C', 40)])
+        self.file(cik, pd.Timestamp('2020-09-30'), pd.Timestamp('2021-06-01'), [('A', 100)])
+        found = backtester.read_filings(cik)
+        copy, scaled, original = backtester.allocate(found, backtester.load_prices(backtester.tickers_in(found))).values()
+        self.assertEqual([f'{d:%Y-%m-%d}' for d in copy.index], ['2021-05-14'])  # the newest report wins
+        self.assertEqual({t: round(w, 6) for t, w in copy.iloc[0].items() if w}, {'B': .6, 'C': .4})
+        self.assertEqual(len(original), 3)
+
+
+class FilingPriceTests(QuietTest):
+    def prices(self, *funds):
+        '''Quarter-end prices of one security from (price, shares) per quarter for each fund.'''
+        for n, quarters in enumerate(funds):
+            os.makedirs(f'sec/past_allocations/{n}')
+            for report, (price, shares) in zip(pd.date_range('2020-03-31', periods=9, freq='QE'), quarters):
+                pd.DataFrame({'cusip': ['00000000A'], 'value': [price * shares], 'shares': [shares],
+                              'filingDate': [f'{report:%Y-%m-%d}']}).to_csv(
+                    f'sec/past_allocations/{n}/{report:%Y-%m-%d}.csv', index=False)
+        return filing_prices.quarter_end_prices().round(6).tolist()
+
+    def test_splits_are_adjusted_and_ordinary_trades_are_not(self):
+        steady, trader = [(100, 5000), (110, 5000), (55, 10000)], [(100, 9000), (110, 18000), (55, 27000)]
+        self.assertEqual(self.prices(steady, steady, trader), [100, 110, 110])
+
+    def test_a_crash_is_not_a_split(self):
+        self.assertEqual(self.prices([(100, 5000), (50, 5000)], [(100, 9000), (50, 9000)]), [100, 50])
+
+    def test_a_mistake_in_one_quarter_is_smoothed(self):
+        self.assertEqual(self.prices([(100, 5000), (900, 6000), (100, 7000)]), [100, 100, 100])
+
+    def test_a_change_of_unit_is_not_a_change_in_price(self):
+        self.assertEqual(self.prices([(100, 5000), (110_000, 5000), (120, 5000)]), [100, 110, 120])
+
+    def test_the_path_between_two_quarter_ends_follows_the_market(self):
+        market = pd.Series([10., 12, 11, 12, 13, 14], index=pd.date_range('2020-03-30', periods=6, tz='UTC'))
+        ends = pd.Series([50., 60], index=market.index[[1, 3]])
+        path = filing_prices.daily_prices(ends, market)
+        self.assertTrue(np.isnan(path.iloc[0]))
+        self.assertAlmostEqual(path.iloc[2], 11 * np.sqrt(50 / 12 * 60 / 12))
+        np.testing.assert_allclose(path.iloc[[1, 3, 4, 5]], [50, 60, 60, 60])
+
+
+class WalkForwardTests(unittest.TestCase):
+    days = pd.bdate_range('2005-01-03', '2020-06-30', tz='UTC')
+
+    def setUp(self):
+        moves = 1 + np.random.default_rng(0).normal(.0008, .008, len(self.days))
+        self.fund = pd.Series(1e6 * moves.cumprod(), index=self.days)
+
+    def test_no_day_is_lost_at_a_rebalance(self):
+        ciks = [f'{i:010d}' for i in range(walk_forward.MIN_QUALIFYING_FUNDS_AT_START)]
+        values, quarters = walk_forward.simulate({c: self.fund for c in ciks}, {c: c for c in ciks})
+        self.assertGreater(len(quarters), 15)
+        self.assertAlmostEqual(values.iloc[-1] / values.iloc[0],
+                               self.fund.iloc[-1] / self.fund[values.index[0]], places=9)
+
+    def test_a_gap_in_the_data_does_not_repeat_a_rebalance_day(self):
+        calendar = self.days[(self.days < '2015-01-30') | (self.days > '2015-08-20')]
+        days = walk_forward.rebalance_days(calendar)
+        self.assertEqual(len(days), len(set(days)))
+
+    def test_only_funds_that_still_file_can_be_picked(self):
+        day = pd.Timestamp('2019-05-15', tz='UTC')
+        picked = walk_forward.qualifying_funds({'active': self.fund, 'gone': self.fund[:'2019-01-01']}, day)
+        self.assertEqual([cik for cik, _ in picked], ['active'])
+
+    def test_picks_do_not_depend_on_the_future(self):
+        day = pd.Timestamp('2019-05-15', tz='UTC')
+        crashed = self.fund.copy()
+        crashed[day + pd.Timedelta(days=1):] *= .01
+        self.assertEqual(walk_forward.qualifying_funds({'x': self.fund}, day),
+                         walk_forward.qualifying_funds({'x': crashed}, day))
+
+
+if __name__ == '__main__':
+    unittest.main()

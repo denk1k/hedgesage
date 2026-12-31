@@ -1,7 +1,6 @@
-requests
-pandas
-beautifulsoup4
-yfinance
-plotly
-numpy
-tqdm
+# Upper limits keep a new major version from breaking the scheduled jobs unnoticed.
+requests>=2.32,<3
+pandas>=3,<4
+numpy>=2.3,<3
+yfinance>=1.9,<2
+plotly>=6,<8  # only for runner_do_backtests.py --charts

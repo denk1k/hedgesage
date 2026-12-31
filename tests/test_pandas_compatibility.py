@@ -1,12 +1,13 @@
-import json
+import os
+import sys
 import unittest
-from unittest.mock import mock_open, patch
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import backtester
-import runner_incremental_backtests as incremental
 
 
 class PandasCompatibilityTests(unittest.TestCase):
@@ -36,74 +37,22 @@ class PandasCompatibilityTests(unittest.TestCase):
         pd.testing.assert_frame_equal(allocations, original_allocations)
         pd.testing.assert_frame_equal(prices, original_prices)
 
-    def _allocations(self, prices):
-        allocations = pd.DataFrame(
-            0.5, index=self.dates[:1], columns=prices.columns
-        )
-        return allocations, allocations, allocations
-
-    def _full_run_prices(self, prices):
-        with (
-            patch("builtins.print"),
-            patch.object(backtester, "prepare_allocations", return_value=self._allocations(prices)),
-            patch.object(backtester, "load_prices", return_value=prices.copy()),
-            patch.object(backtester, "scenario", return_value=(None, {})) as scenario,
-        ):
-            backtester.backtest_hedge_fund("123", download_data=False)
-        return [call.args[1] for call in scenario.call_args_list]
-
-    def _incremental_run_prices(self, prices):
-        existing_values = pd.DataFrame(
-            100.0,
-            index=self.dates[:2],
-            columns=["PortfolioValue_copy", "PortfolioValue_copy_scaled", "PortfolioValue_fund"],
-        )
-        funds = json.dumps({"0000000123": {"name": "Test fund"}})
-        with (
-            patch("builtins.print"),
-            patch.object(incremental, "open", mock_open(read_data=funds), create=True),
-            patch.object(incremental, "load_allocations_meta", return_value={}),
-            patch.object(incremental.os.path, "exists", return_value=True),
-            patch.object(pd, "read_csv", return_value=existing_values),
-            patch.object(incremental, "prepare_allocations", return_value=self._allocations(prices)),
-            patch.object(incremental, "get_ticker_data"),
-            patch.object(incremental, "load_prices", return_value=prices.copy()),
-            patch.object(incremental, "scenario", return_value=(None, {})) as scenario,
-            patch.object(pd.DataFrame, "to_csv"),
-            patch.object(incremental, "update_fund_data"),
-            patch.object(incremental, "go"),
-            patch.object(incremental, "tqdm", side_effect=lambda items, **kwargs: items),
-        ):
-            incremental.run_incremental_backtests()
-        return [call.args[1] for call in scenario.call_args_list]
-
-    def _check_screening(self, run):
+    def test_price_screening(self):
+        # (name, prices, expected): everything before a jump of more than 20x is unknown.
         cases = [
-            ("gap_spike", [1.0, np.nan, 25.0], ["STEADY"]),
-            ("no_gap_spike", [1.0, 25.0, 25.0], ["STEADY"]),
-            ("ordinary_gap", [10.0, np.nan, 12.0], ["GAP", "STEADY"]),
-            ("ordinary_prices", [10.0, 11.0, 12.0], ["GAP", "STEADY"]),
+            ("gap_spike", [1.0, np.nan, 25.0], [np.nan, np.nan, 25.0]),
+            ("no_gap_spike", [1.0, 25.0, 25.0], [np.nan, 25.0, 25.0]),
+            ("ordinary_gap", [10.0, np.nan, 12.0], [10.0, 10.0, 12.0]),
+            ("ordinary_prices", [10.0, 11.0, 12.0], [10.0, 11.0, 12.0]),
         ]
-        for name, values, expected_columns in cases:
+        for name, values, expected in cases:
             with self.subTest(case=name):
                 prices = pd.DataFrame(
-                    {"GAP": values, "STEADY": [10.0, 11.0, 12.0]}, index=self.dates
+                    {"^GSPC": 1.0, "GAP": values, "STEADY": [10.0, 11.0, 12.0]}, index=self.dates
                 )
-                scenario_prices = run(prices)
-                self.assertEqual(len(scenario_prices), 3)
-                for actual in scenario_prices:
-                    self.assertEqual(actual.columns.tolist(), expected_columns)
-                    if name == "ordinary_gap":
-                        # Screening must not replace the simulation's existing bfill.
-                        self.assertEqual(actual.loc[self.dates[1], "GAP"], 12.0)
-                    elif name == "ordinary_prices":
-                        pd.testing.assert_frame_equal(actual, prices)
-
-    def test_full_backtest_screens_gap_spikes(self):
-        self._check_screening(self._full_run_prices)
-
-    def test_incremental_backtest_screens_gap_spikes(self):
-        self._check_screening(self._incremental_run_prices)
+                screened = backtester.clean_prices(prices).daily
+                np.testing.assert_array_equal(screened["GAP"], expected)
+                self.assertEqual(screened["STEADY"].tolist(), [10.0, 11.0, 12.0])
 
 
 if __name__ == "__main__":

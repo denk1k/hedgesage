@@ -14,7 +14,7 @@ from runner_incremental_backtests import run_incremental_backtests
 BACKTESTS_DIR = "./sec/backtests"
 TOP_FUNDS = "top_funds.json"
 N_SAMPLE = 10
-PV_RTOL = 1e-6
+PV_RTOL = 1e-4  # TOLERANCE in runner_incremental_backtests.py
 SEED = 20260617
 
 
@@ -48,7 +48,8 @@ def main():
             df = read_pv(path)
         except Exception:
             continue
-        if len(df) >= 5 and not df.index.has_duplicates:
+        # The runner leaves the finished series of funds that stopped filing alone.
+        if len(df) >= 5 and not df.index.has_duplicates and df.index.max() > pd.Timestamp.now(tz='UTC') - pd.Timedelta(days=10):
             candidates.append(path)
 
     if len(candidates) < N_SAMPLE:
@@ -60,6 +61,7 @@ def main():
     print("DESTRUCTIVE_TEST: selected CIKs:", sample_ciks)
 
     originals = {p: read_pv(p) for p in sample}
+    original_bytes = {p: open(p, 'rb').read() for p in sample}
 
     ok = True
     try:
@@ -122,8 +124,9 @@ def main():
                   f"max rel diff over overlap = {worst:.3e} [{verdict}]")
     finally:
         # Always restore the original CSVs and the full top_funds.json.
-        for p, df in originals.items():
-            df.to_csv(p)
+        for p, content in original_bytes.items():
+            with open(p, 'wb') as f:
+                f.write(content)
         with open(TOP_FUNDS, "w") as f:
             f.write(original_top_funds_text)
 

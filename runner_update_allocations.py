@@ -1,51 +1,61 @@
-from fetch_hedge_fund_allocations import generate_investment_allocations
+'''
+Fetches new 13F filings for every fund. Runs daily on GitHub (.github/workflows/daily_fetch.yml).
+'''
 import json
 import os
-from datetime import datetime
+import sys
+from datetime import datetime, timezone
+
+from fetch_hedge_fund_allocations import TOP_FUNDS_PATH, generate_investment_allocations
+
+META_PATH = './sec/allocations_meta.json'
+# This many failures in a row mean the SEC is unreachable or blocking us, so asking on only makes it worse.
+GIVE_UP_AFTER = 10
+
 
 def load_allocations_meta():
-    path = './sec/allocations_meta.json'
-    if os.path.exists(path):
-        with open(path, 'r') as f:
+    if os.path.exists(META_PATH):
+        with open(META_PATH, 'r') as f:
             return json.load(f)
     return {}
 
+
 def save_allocations_meta(data):
-    os.makedirs('./sec', exist_ok=True)
-    path = './sec/allocations_meta.json'
-    with open(path, 'w') as f:
+    os.makedirs(os.path.dirname(META_PATH), exist_ok=True)
+    with open(META_PATH, 'w') as f:
         json.dump(data, f, indent=4)
 
-if __name__ == "__main__":
-    with open("top_funds.json", "r") as f:
-        top_funds = json.load(f)
-    
-    allocations_meta = load_allocations_meta()
-    technical_update_date = datetime.now().strftime('%Y-%m-%d')
-    
-    for cik, info in top_funds.items():
-        name = info["name"]
-        print(f"Generating investment allocations for a fund {name}")
-        
-        # Check if allocations actually changed
-        # We can check the modification time of the latest allocation file or return status from generate_investment_allocations
-        # For now, let's assume generate_investment_allocations returns True if new data was found/saved
-        latest_report_date = generate_investment_allocations(cik)
-        
-        if cik not in allocations_meta:
-            allocations_meta[cik] = {}
-            
-        allocations_meta[cik]['technical_update_date'] = technical_update_date
-        
-        if latest_report_date:
-             # If we have a report date, check if it's new compared to what is stored
-             prev_practical_date = allocations_meta[cik].get('practical_update_date')
-             if prev_practical_date != latest_report_date:
-                 allocations_meta[cik]['practical_update_date'] = latest_report_date
-                 print(f"Allocations practically updated for {name} to {latest_report_date}")
-             else:
-                 print(f"No practical update for {name} (still {latest_report_date})")
-        else:
-            print(f"Could not determine latest report date for {name}")
 
-    save_allocations_meta(allocations_meta)
+def update_all():
+    '''Returns the funds that failed. One broken filing must not stop the other funds.'''
+    with open(TOP_FUNDS_PATH, 'r') as f:
+        top_funds = json.load(f)
+    meta = load_allocations_meta()
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+
+    failed, in_a_row = [], 0
+    for cik, info in top_funds.items():
+        try:
+            latest_report = generate_investment_allocations(cik)
+        except Exception as e:
+            print(f"{info['name']} ({cik}) failed: {type(e).__name__}: {e}")
+            failed.append(cik)
+            in_a_row += 1
+            if in_a_row == GIVE_UP_AFTER:
+                print(f'{in_a_row} funds in a row failed, giving up for today')
+                break
+            continue
+        in_a_row = 0
+        entry = meta.setdefault(cik, {})
+        entry['technical_update_date'] = today
+        if latest_report and entry.get('practical_update_date') != latest_report:
+            entry['practical_update_date'] = latest_report
+            print(f"{info['name']}: new holdings as of {latest_report}")
+    save_allocations_meta(meta)
+    return failed
+
+
+if __name__ == '__main__':
+    failed = update_all()
+    if failed:
+        sys.exit(f"{len(failed)} funds could not be updated: {', '.join(failed)}")

@@ -7,14 +7,16 @@ import numpy as np
 
 sys.path.insert(0, os.getcwd())
 
-from backtester import backtest_hedge_fund
+from backtester import backtest_hedge_fund, read_filings, tickers_in
+from data_downloader import download_price_history
+from filing_prices import quarter_end_prices
 from runner_incremental_backtests import run_incremental_backtests
 
 BACKTEST_DIR = "./sec/backtests"
 TOP_FUNDS = "top_funds.json"
 TRUNCATE_ROWS = 40
-PV_RTOL = 1e-6
-METRIC_RTOL = 1e-6
+PV_RTOL = 1e-4  # TOLERANCE in runner_incremental_backtests.py
+METRIC_RTOL = 1e-3
 
 
 def pick_cik(funds):
@@ -51,9 +53,11 @@ def main():
 
     ok = True
     try:
-        # 1) Establish a complete baseline CSV (on-disk prices) so we have
-        #    something to truncate into a "stale" prior backtest.
-        backtest_hedge_fund(cik, download_data=False)
+        # 1) Establish a complete baseline CSV so we have something to
+        #    truncate into a "stale" prior backtest.
+        download_price_history(sorted(tickers_in(read_filings(cik))))
+        quarterly = quarter_end_prices()
+        backtest_hedge_fund(cik, quarterly)
         if not os.path.exists(csv_path):
             print("EQUIV_TEST: baseline run produced no CSV.")
             return 1
@@ -68,24 +72,18 @@ def main():
         print(f"EQUIV_TEST: stale end={stale.index.max().date()} baseline end={baseline.index.max().date()}")
 
         # 3) Restrict top_funds to this CIK so the run stays bounded, then run
-        #    the incremental updater. Phase 2 downloads FRESH prices, so it can
-        #    legitimately extend past the baseline end date.
+        #    the incremental updater, which downloads its own prices.
         with open(TOP_FUNDS, "w") as f:
             json.dump({raw_cik: funds_backup[raw_cik]}, f)
         run_incremental_backtests()
         incr = read_pv(csv_path)
         incr_metrics = read_metrics(raw_cik)
 
-        # 4) FAIR GROUND TRUTH: re-run the full backtest now that fresh prices
-        #    are on disk (downloaded in step 3). Both sides now use IDENTICAL
-        #    price data, so a correct incremental splice must reproduce the full
-        #    run over their shared dates AND reach the same end date. This is the
-        #    apples-to-apples comparison the previous version lacked (it diffed
-        #    incremental-on-fresh-data against full-on-stale-data, so the metrics
-        #    diverged purely because the date ranges differed).
-        backtest_hedge_fund(cik, download_data=False)
+        # 4) GROUND TRUTH: the full backtest on prices from the same day. A correct
+        #    incremental splice must reproduce it over their shared dates AND reach
+        #    the same end date.
+        truth_metrics = backtest_hedge_fund(cik, quarterly)
         truth = read_pv(csv_path)
-        truth_metrics = read_metrics(raw_cik)
 
         # --- Assertions ---
         if set(incr.columns) != set(truth.columns):

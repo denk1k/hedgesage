@@ -1,16 +1,66 @@
-import requests
-import xml.etree.ElementTree as ET
-import pandas as pd
-from bs4 import BeautifulSoup
+'''
+13F filings from SEC EDGAR, turned into portfolio weights.
+
+  sec/allocations/{cik}.csv                    latest filing of each fund, shown on the site
+  sec/past_allocations/{cik}/{report}.csv      every filing, used by the backtests
+  sec/cusip_conversion_table.json              CUSIP -> ticker cache
+'''
+import functools
+import glob
 import json
-import time
 import os
 import re
+import threading
+import time
+import xml.etree.ElementTree as ET
+from datetime import date, timedelta
+
+import pandas as pd
+import requests
+
+# The SEC asks automated clients to identify themselves in the User-Agent.
+SEC_HEADERS = {'User-Agent': os.environ.get('SEC_USER_AGENT', 'denk1k no@gmail.com')}
+# The SEC blocks an address for about 10 minutes above 10 requests per second.
+SEC_MIN_INTERVAL = 0.14
+# 13F values are in thousands of dollars in filings made before this date and in dollars since.
+WHOLE_DOLLARS_SINCE = '2023-01-03'
+UNMAPPED = (None, '', 'N/A', 'Error')
+
+TOP_FUNDS_PATH = './top_funds.json'
+ALLOCATIONS_DIR = './sec/allocations'
+PAST_ALLOCATIONS_DIR = './sec/past_allocations'
+CUSIP_TABLE_PATH = './sec/cusip_conversion_table.json'
+COLUMNS = ['ticker', 'nameOfIssuer', 'cusip', 'value', 'shares', 'allocation_percent']
+
+_sec_lock = threading.Lock()
+_sec_last_request = 0.0
+_fmp_refused = False
+
+
+def sec_get(url, tries=4):
+    '''GET from sec.gov: throttled across threads, with a timeout and retries.'''
+    global _sec_last_request
+    error = None
+    for attempt in range(tries):
+        with _sec_lock:
+            time.sleep(max(0.0, _sec_last_request + SEC_MIN_INTERVAL - time.monotonic()))
+            _sec_last_request = time.monotonic()
+        try:
+            response = requests.get(url, headers=SEC_HEADERS, timeout=30)
+            if response.status_code != 429 and response.status_code < 500:
+                response.raise_for_status()
+                return response
+            error = f'HTTP {response.status_code}'
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            error = type(e).__name__
+        if attempt < tries - 1:
+            time.sleep(5 * 3 ** attempt)
+    raise requests.exceptions.RequestException(f'{error} from {url} after {tries} tries')
+
 
 def update_fund_data(cik, new_data):
-    top_funds_path = './top_funds.json'
     try:
-        with open(top_funds_path, 'r') as f:
+        with open(TOP_FUNDS_PATH, 'r') as f:
             all_funds = json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         all_funds = {}
@@ -21,124 +71,154 @@ def update_fund_data(cik, new_data):
     else:
         all_funds[cik] = new_data
 
-    with open(top_funds_path, 'w') as f:
+    with open(TOP_FUNDS_PATH, 'w') as f:
         json.dump(all_funds, f, indent=4)
 
-def fetch_cusip_on_fmp(cusip: str):
-    api_key = os.environ.get("FMP_API_KEY")
-    if not api_key:
-        print("Error: FMP_API_KEY environment variable not set.")
-        return "STOP"
 
-    url = f"https://financialmodelingprep.com/api/v3/cusip/{cusip}?apikey={api_key}"
-    try:
-        response = requests.get(url)
-        if response.status_code == 429 or response.status_code == 403:
-            print("A non-recoverable error occurred. There is no point in proceeding of CUSIP fetching via FMP.")
-            return "STOP" # this usually means that the free allowment of 250 requests per day had been hit, so continuing is pointless.
-        try:
-            response.raise_for_status()
-            data = response.json()
-            if data and isinstance(data, list) and data[0].get("ticker"):
-                print(f"Found ticker for {cusip}: {data[0]['ticker']}")
-                return data[0]["ticker"]
-            else:
-                print(f"Error: Ticker not found for CUSIP {cusip}.")
-                return "N/A"
-        except Exception as e:
-            print(f"ERR on FMP API @ CUSIP {cusip}: {e}")
-    except IndexError:
-        print(f"Error: Empty response for CUSIP {cusip}.")
-        return "N/A"
+# --- CUSIP -> ticker -------------------------------------------------------------------
+
+def normalize_cusip(cusip):
+    '''Filers type CUSIPs in lower case, with stray spaces, or lose the leading zeros in Excel.'''
+    return re.sub(r'[^0-9A-Z*@#]', '', str(cusip or '').upper()).zfill(9)
+
+
+def clean_ticker(ticker):
+    '''OpenFIGI labels some foreign listings with their currency, e.g. XLNXEUR for XLNX.'''
+    if ticker in UNMAPPED:
+        return 'N/A'
+    match = re.fullmatch(r'([A-Z0-9]{3,5})(USD|EUR|GBP|GBX|CHF)', ticker)
+    return match.group(1) if match else ticker
+
+
+@functools.lru_cache(maxsize=1)
+def _read_cusip_table(path, modified):
+    with open(path, 'r') as f:
+        stored = json.load(f)
+    table = {}
+    for cusip, ticker in stored.items():
+        cusip = normalize_cusip(cusip)
+        if table.get(cusip, 'N/A') == 'N/A':
+            table[cusip] = clean_ticker(ticker)
+    return table
+
 
 def load_cusip_ct():
-    path = './sec/cusip_conversion_table.json'
-    if os.path.exists(path):
-        with open(path, 'r') as f:
-            return json.load(f)
-    return {}
+    if not os.path.exists(CUSIP_TABLE_PATH):
+        return {}
+    path = os.path.abspath(CUSIP_TABLE_PATH)
+    return dict(_read_cusip_table(path, os.stat(path).st_mtime_ns))
+
 
 def save_cusip_ct(data):
-    os.makedirs('./sec', exist_ok=True)
-    path = './sec/cusip_conversion_table.json'
-    with open(path, 'w') as f:
+    os.makedirs(os.path.dirname(CUSIP_TABLE_PATH), exist_ok=True)
+    with open(CUSIP_TABLE_PATH + '.tmp', 'w') as f:
         json.dump(data, f, indent=4)
-    print(f"CUSIP conversion table saved to {path}")
+    os.replace(CUSIP_TABLE_PATH + '.tmp', CUSIP_TABLE_PATH)
 
-def get_latest_13f_filing_url(cik):
-    filings_url = f"https://data.sec.gov/submissions/CIK{cik.zfill(10)}.json"
-    headers = {'User-Agent': 'denk1k no@gmail.com'}
 
+def _ask_openfigi(cusips, us_only, tries=5):
+    '''{cusip: ticker or None}. Returns only what was answered, so failures are asked again next time.'''
+    answers = {}
+    for i in range(0, len(cusips), 10):  # 10 per request is the limit without an API key
+        batch = cusips[i:i + 10]
+        jobs = [{
+            # Companies incorporated abroad (CRH, Accenture, ...) have CINS numbers, which start with a letter.
+            'idType': 'ID_CINS' if cusip[0].isalpha() else 'ID_CUSIP', 'idValue': cusip,
+            **({'exchCode': 'US'} if us_only else {}),
+        } for cusip in batch]
+        for attempt in range(tries):
+            try:
+                response = requests.post('https://api.openfigi.com/v3/mapping', json=jobs, timeout=30)
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+                time.sleep(5 * (attempt + 1))
+                continue
+            wait = float(response.headers.get('ratelimit-reset') or 60)
+            if response.status_code == 429:
+                time.sleep(wait + 1)
+                continue
+            if not response.ok:
+                print(f'OpenFIGI answered HTTP {response.status_code} for {len(batch)} CUSIPs, skipping them')
+                break
+            for cusip, result in zip(batch, response.json()):
+                listings = result.get('data') or []
+                answers[cusip] = listings[0].get('ticker') if listings else None
+            if response.headers.get('ratelimit-remaining') == '0':
+                time.sleep(wait + 1)
+            break
+    return answers
+
+
+def fetch_cusip_on_fmp(cusip):
+    '''Ticker, 'N/A' if FMP does not know the CUSIP, or None if the request failed.'''
+    global _fmp_refused
+    api_key = os.environ.get('FMP_API_KEY')
+    if not api_key or _fmp_refused:
+        return None
     try:
-        response = requests.get(filings_url, headers=headers)
+        response = requests.get(f'https://financialmodelingprep.com/api/v3/cusip/{cusip}',
+                                params={'apikey': api_key}, timeout=30)
+        if response.status_code in (401, 402, 403, 429):
+            print(f'FMP refused the request (HTTP {response.status_code}); not asking it again in this run.')
+            _fmp_refused = True
+            return None
         response.raise_for_status()
-        filings_data = response.json()
+        data = response.json()
+    except (requests.exceptions.RequestException, ValueError) as e:
+        print(f'FMP lookup failed for CUSIP {cusip}: {type(e).__name__}')  # str(e) would print the API key
+        return None
+    if isinstance(data, list) and data and data[0].get('ticker'):
+        return data[0]['ticker']
+    return 'N/A'
 
-        for i, form in enumerate(filings_data['filings']['recent']['form']):
-            if form == '13F-HR':
-                accession_number_raw = filings_data['filings']['recent']['accessionNumber'][i]
-                accession_number = accession_number_raw.replace('-', '')
-                report_date = filings_data['filings']['recent']['reportDate'][i]
 
-                filing_directory_url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession_number}/"
-                dir_response = requests.get(filing_directory_url, headers=headers)
-                dir_response.raise_for_status()
-                soup = BeautifulSoup(dir_response.content, 'html.parser')
+def get_cusip_tickers(cusips_to_find, retry=()):
+    '''Map CUSIPs to tickers, asking OpenFIGI about new ones and about any unmapped ones in retry.'''
+    table = load_cusip_ct()
+    wanted = list(dict.fromkeys(normalize_cusip(c) for c in cusips_to_find))
+    retry = {normalize_cusip(c) for c in retry}
+    ask = [c for c in wanted if c not in table or (c in retry and table[c] == 'N/A')]
+    if not ask:
+        return table
 
-                xml_url = None
-                for link in soup.find_all('a'):
-                    href = link.get('href')
-                    if href and ('infotable.xml' in href.lower() or 'holding.xml' in href.lower()):
-                        xml_url = f"https://www.sec.gov{href}"
-                        break
+    print(f'Looking up {len(ask)} CUSIPs')
+    answers = _ask_openfigi(ask, us_only=True)
+    # Delisted companies, bonds and foreign listings have no US entry.
+    answers.update(_ask_openfigi([c for c, ticker in answers.items() if not ticker], us_only=False))
+    for cusip, ticker in answers.items():
+        table[cusip] = clean_ticker(ticker)
+    for cusip in ask:
+        if table.get(cusip) == 'N/A':
+            ticker = fetch_cusip_on_fmp(cusip)
+            if ticker is None and (_fmp_refused or not os.environ.get('FMP_API_KEY')):
+                break
+            table[cusip] = clean_ticker(ticker)
+    save_cusip_ct(table)
+    return table
 
-                if not xml_url:
-                    for link in soup.find_all('a'):
-                        href = link.get('href')
-                        if href and href.lower().endswith('.xml') and 'primary_doc.xml' not in href.lower():
-                            xml_url = f"https://www.sec.gov{href}"
-                            break
 
-                if not xml_url:
-                    primary_document = filings_data['filings']['recent']['primaryDocument'][i]
-                    xml_url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession_number}/{primary_document}"
-                
-                return xml_url, report_date
+def refresh_tickers(cusips):
+    '''Ask OpenFIGI again about securities whose ticker is no longer traded: companies change tickers.'''
+    answers = _ask_openfigi([normalize_cusip(c) for c in cusips], us_only=True)
+    save_cusip_ct(load_cusip_ct() | {cusip: clean_ticker(ticker) for cusip, ticker in answers.items() if ticker})
 
-    except requests.exceptions.RequestException as e:
-        print(f"Error fetching filings index for CIK {cik}: {e}")
-        return None, None
 
-    return None, None
+# --- Parsing filings -------------------------------------------------------------------
 
 def parse_13f_text_holdings(content):
+    '''Filings from before mid-2013 are plain text with fixed-width tables.'''
     text = content.decode('utf-8', errors='ignore')
-
-    tables = re.findall(r'<TABLE>([\s\S]*?)</TABLE>', text, re.IGNORECASE)
-
     all_holdings = []
-
-    for table in tables:
+    for table in re.findall(r'<TABLE>([\s\S]*?)</TABLE>', text, re.IGNORECASE):
         lines = table.strip().split('\n')
-
-        template_line_index = -1
-        for i, line in enumerate(lines):
-            if line.strip().startswith('<S>'):
-                template_line_index = i
-                break
-
+        template_line_index = next((i for i, line in enumerate(lines) if line.strip().startswith('<S>')), -1)
         if template_line_index == -1:
             continue
 
         template_line = lines[template_line_index]
-
-        col_starts = [m.start() for m in re.finditer('<C>', template_line)]
-        s_start = template_line.find('<S>')
-        if s_start != -1:
-            col_starts.insert(0, s_start)
-
+        col_starts = [template_line.find('<S>')] + [m.start() for m in re.finditer('<C>', template_line)]
         if len(col_starts) < 5:
             continue
+        shares_end = col_starts[5] if len(col_starts) > 5 else None
 
         name_buffer = ''
         for line in lines[template_line_index + 1:]:
@@ -146,369 +226,194 @@ def parse_13f_text_holdings(content):
             if not line.strip() or line.strip().startswith('<S>') or line.strip().startswith('---'):
                 continue
 
-            cusip = ""
-            if len(line) > col_starts[2]:
-                cusip = line[col_starts[2]:col_starts[3]].strip()
-
+            cusip = line[col_starts[2]:col_starts[3]].strip() if len(line) > col_starts[2] else ''
             if len(cusip) == 9 and cusip.isalnum():
-                name_of_issuer = line[:col_starts[1]].strip()
-                if name_buffer:
-                    name_of_issuer = name_buffer + ' ' + name_of_issuer
-                    name_buffer = ''
-
-                value_str = ""
-                if len(line) > col_starts[3]:
-                    value_str = line[col_starts[3]:col_starts[4]].strip()
-
-                shares_str = ""
-                if len(line) > col_starts[4]:
-                    shares_str = line[col_starts[4]:col_starts[5]].strip()
-
-                if not value_str or not shares_str:
-                    continue
-
+                name_of_issuer = f'{name_buffer} {line[:col_starts[1]].strip()}'.strip()
+                name_buffer = ''
                 try:
-                    value = float(value_str.replace(',', '')) * 1000
-                    shares = int(shares_str.replace(',', ''))
-                except (ValueError, IndexError):
+                    value = float(line[col_starts[3]:col_starts[4]].strip().replace(',', '')) * 1000
+                    shares = int(line[col_starts[4]:shares_end].strip().replace(',', ''))
+                except ValueError:
                     continue
-
-                holding = {
-                    'nameOfIssuer': name_of_issuer,
-                    'cusip': cusip,
-                    'value': value,
-                    'shares': shares
-                }
-                all_holdings.append(holding)
+                all_holdings.append({'nameOfIssuer': name_of_issuer, 'cusip': cusip, 'value': value, 'shares': shares})
             else:
-                name_buffer = (name_buffer + ' ' + line.strip()) if name_buffer else line.strip()
-    print("Holdings fetched from text")
-    
-    df =  pd.DataFrame(all_holdings)
-    print(df.head(5))
-    return df
+                name_buffer = f'{name_buffer} {line.strip()}'.strip()[-200:]
+    return pd.DataFrame(all_holdings)
 
 
-def parse_13f_holdings(xml_url):
-    if not xml_url:
-        return pd.DataFrame()
+def _dollars_per_unit(holdings, filing_date):
+    '''1000 for filings that report in thousands, 1 for filings that report in dollars.
 
-    headers = {'User-Agent': 'denk1k no@gmail.com'}
+    Some filers got the 2023 switch wrong, so a median share price that is impossible
+    under the official unit wins over the date.
+    '''
+    stocks = holdings[(holdings['shares'] > 0) & (holdings['value'] > 0) & holdings['isShares']]
+    price = (stocks['value'] / stocks['shares']).median()
+    if filing_date >= WHOLE_DOLLARS_SINCE:
+        return 1000 if price < 0.5 else 1
+    return 1 if price > 3 else 1000
 
-    try:
-        response = requests.get(xml_url, headers=headers)
-        response.raise_for_status()
-        content = response.content
 
+def parse_13f_xml_holdings(content, filing_date):
+    '''Rows of the information table in dollars, without option positions.
+
+    A put or call is reported at the value of the shares it refers to, so counting it as
+    a holding would show a fund that is betting against a stock as owning it.
+    '''
+    rows = []
+    for table in ET.fromstring(content).iter():
+        if table.tag.rsplit('}', 1)[-1] != 'infoTable':
+            continue
+        field = {e.tag.rsplit('}', 1)[-1]: (e.text or '').strip() for e in table.iter()}
         try:
-            if not content.strip().startswith(b'<'):
-                print(f"Skipping non-XML from {xml_url}")
-                return pd.DataFrame()
-            root = ET.fromstring(content)
+            rows.append({
+                'nameOfIssuer': field['nameOfIssuer'], 'cusip': field['cusip'],
+                'value': float(field['value'].replace(',', '')),
+                'shares': int(float(field['sshPrnamt'].replace(',', ''))),
+                'isOption': bool(field.get('putCall')),
+                'isShares': field.get('sshPrnamtType', 'SH').upper() == 'SH',
+            })
+        except (KeyError, ValueError):
+            continue
+    holdings = pd.DataFrame(rows)
+    if holdings.empty:
+        return holdings
+    holdings['value'] *= _dollars_per_unit(holdings, filing_date)
+    return holdings[~holdings['isOption']].drop(columns=['isOption', 'isShares'])
 
-            holdings = []
 
-            namespace = {'ns': 'http://www.sec.gov/edgar/document/thirteenf/informationtable'}
-            info_tables = root.findall('ns:infoTable', namespace)
-
-            if info_tables:
-                for info_table in info_tables:
-                    name_node = info_table.find('ns:nameOfIssuer', namespace)
-                    cusip_node = info_table.find('ns:cusip', namespace)
-                    value_node = info_table.find('ns:value', namespace)
-                    shares_node = info_table.find('ns:shrsOrPrnAmt/ns:sshPrnamt', namespace)
-
-                    if all(node is not None for node in [name_node, cusip_node, value_node, shares_node]):
-                        holding = {
-                            'nameOfIssuer': name_node.text,
-                            'cusip': cusip_node.text,
-                            'value': float(value_node.text) * 1000,
-                            'shares': int(shares_node.text)
-                        }
-                        holdings.append(holding)
-            else:  # if above fails try w no namespace
-                for info_table in root.findall('infoTable'):
-                    name_node = info_table.find('nameOfIssuer')
-                    cusip_node = info_table.find('cusip')
-                    value_node = info_table.find('value')
-                    shares_node = info_table.find('shrsOrPrnAmt/sshPrnamt')
-
-                    if all(node is not None for node in [name_node, cusip_node, value_node, shares_node]):
-                        holding = {
-                            'nameOfIssuer': name_node.text,
-                            'cusip': cusip_node.text,
-                            'value': float(value_node.text) * 1000,
-                            'shares': int(shares_node.text)
-                        }
-                        holdings.append(holding)
-
-            return pd.DataFrame(holdings)
-
+def parse_13f_holdings(content, filing_date):
+    if content.lstrip().startswith(b'<'):
+        try:
+            return parse_13f_xml_holdings(content, filing_date)
         except ET.ParseError:
-            print(f"XML parsing failed for {xml_url}, attempting to parse as text.")
-            return parse_13f_text_holdings(content)
-
-    except Exception as e:
-        print(f"Error parsing 13F holdings from {xml_url}: {e}")
-        return pd.DataFrame()
-    finally:
-        print("Sleeping for 0.12s to prevent rate limits")
-        time.sleep(0.12)
-
-def get_cusip_tickers(cusips_to_find, max_retries=8, bf=1.0):
-    api_url = 'https://api.openfigi.com/v3/mapping' #openfigi has issues though - not all cusips are found. For that the function financialmodelingprep API is used to fill in the missing values.
-    headers = {'Content-Type': 'application/json'}
-    batch_size = 10
-
-    # identify which CUSIPs are new
-    existing_map = load_cusip_ct()
-    new_cusips = [c for c in cusips_to_find if c not in existing_map]
-    cusips_with_na = [c for c in cusips_to_find if c in existing_map and existing_map[c] == "N/A"]
-
-    if not (new_cusips or cusips_with_na):
-        print("All CUSIPs found in local cache. No API calls needed.")
-        return existing_map
-    # elif new_cusips:
-    #     print("New cusips available")
-    # elif cusips_with_na:
-    #     print("Cusips with n/a available")
-
-    print(f"Found {len(existing_map)} cached CUSIPs. Fetching tickers for {len(new_cusips)} new unique CUSIPs and filling {len(cusips_with_na)} CUSIPs containing N/As...")
-    if new_cusips:
-        newly_fetched_tickers = {}
-        for i in range(0, len(new_cusips), batch_size):
-            batch_cusips = new_cusips[i:i + batch_size]
-            jobs = [{'idType': 'ID_CUSIP', 'idValue': cusip} for cusip in batch_cusips]
-
-            retries = 0
-            while retries <= max_retries:
-                try:
-                    response = requests.post(api_url, headers=headers, data=json.dumps(jobs))
-                    if response.status_code == 429:
-                        wt = bf * (2 ** retries)
-                        print(f"Rate limit hit. Waiting {wt:.2f}s before retry {retries + 1}/{max_retries}...")
-                        time.sleep(wt)
-                        retries += 1
-                        continue
-
-                    response.raise_for_status()
-                    mapping_results = response.json()
-                    for idx, result in enumerate(mapping_results):
-                        original_cusip = batch_cusips[idx]
-                        if 'data' in result and result['data']:
-                            newly_fetched_tickers[original_cusip] = result['data'][0].get('ticker', 'N/A')
-                        else:
-                            newly_fetched_tickers[original_cusip] = 'N/A'
-                    break
-                except requests.exceptions.RequestException as e:
-                    print(f"error occurred for batch starting at index {i}: {e}")
-                    for cusip in batch_cusips:
-                        newly_fetched_tickers[cusip] = 'Error'
-
-            if retries > max_retries:
-                print(f"Max retries exceeded for batch starting at {i}. Marking as Error.")
-                for cusip in batch_cusips:
-                    newly_fetched_tickers[cusip] = 'Error'
-
-            time.sleep(1)
-        existing_map.update(newly_fetched_tickers)
-    updated_count = 0
-    for cusip, ticker in existing_map.items():
-        if ticker == "N/A":
-            new_ticker = fetch_cusip_on_fmp(cusip) # over time if run daily this will procedurally remove the N/A's from the cusip collection leading to more precise allocations
-            if new_ticker == "STOP":
-                break
-            if new_ticker != "N/A":
-                existing_map[cusip] = new_ticker
-                updated_count += 1
-            time.sleep(0.5)
-    save_cusip_ct(existing_map)
-    print("Updated", updated_count, "via the FMP API.")
-    return existing_map
-
-def generate_investment_allocations(cik):
-    cik = cik.zfill(10)
-    print(f"--- Processing CIK: {cik} ---")
-    latest_13f_url, report_date = get_latest_13f_filing_url(cik)
-    if not latest_13f_url:
-        print("Could not find the latest 13F filing URL.")
-        return None
-
-    print(f"Found 13F info table at: {latest_13f_url}")
-    holdings_13f = parse_13f_holdings(latest_13f_url)
-    if holdings_13f.empty:
-        print("No holdings data could be parsed from 13F filing.")
-        return None
-
-    unique_cusips = holdings_13f['cusip'].unique().tolist()
-    cusip_to_ticker_map = get_cusip_tickers(unique_cusips)
-    holdings_13f['ticker'] = holdings_13f['cusip'].map(cusip_to_ticker_map)
-    total_portfolio_value = holdings_13f['value'].sum()
-    holdings_13f['allocation_percent'] = (holdings_13f['value'] / total_portfolio_value) * 100
-
-    final_columns = ['ticker', 'nameOfIssuer', 'cusip', 'value', 'shares', 'allocation_percent']
-    f_alloc = holdings_13f.sort_values(by='allocation_percent', ascending=False)[final_columns]
-    output_dir = './sec/allocations'
-    os.makedirs(output_dir, exist_ok=True)
-    output_path = os.path.join(output_dir, f"{cik}.csv")
-    f_alloc.to_csv(output_path, index=False)
-
-    print(f"\nTotal portfolio value from 13F: ${total_portfolio_value:,.2f}")
-    print(f"Report saved to: {output_path}")
-    print("\nInvestment Allocations:")
-    print(f_alloc.to_string())
-    
-    return report_date
+            pass
+    return parse_13f_text_holdings(content)
 
 
+def build_allocations(holdings, tickers):
+    '''One row per security with its share of the portfolio, largest first.
 
-def get_all_13f_furls(cik):
-    initial_url = f"https://data.sec.gov/submissions/CIK{cik.zfill(10)}.json"
-    headers = {'User-Agent': 'denk1k no@gmail.com'}
-    all_urls = []
+    Filers that manage money with others list the same security several times.
+    '''
+    holdings = holdings.assign(cusip=holdings['cusip'].map(normalize_cusip))
+    merged = holdings.groupby('cusip', as_index=False, sort=False).agg(
+        {'nameOfIssuer': 'first', 'value': 'sum', 'shares': 'sum'})
+    merged['ticker'] = merged['cusip'].map(tickers).fillna('N/A')
+    merged['allocation_percent'] = merged['value'] / merged['value'].sum() * 100
+    return merged.sort_values('allocation_percent', ascending=False, kind='stable')[COLUMNS]
 
-    urls_to_process = [initial_url]
-    processed_file_names = set()
 
-    def process_filing_data(filing_block, cik_num, headers_dict):
-        urls_found = []
-        forms = filing_block.get('form', [])
-        accession_numbers = filing_block.get('accessionNumber', [])
-        report_dates = filing_block.get('reportDate', [])
-        filing_dates = filing_block.get('filingDate', [])
-        primary_documents = filing_block.get('primaryDocument', [])
+# --- Finding and storing filings -------------------------------------------------------
 
-        for i, form in enumerate(forms):
-            if form == '13F-HR':
-                accession_number_raw = accession_numbers[i]
-                accession_number = accession_number_raw.replace('-', '')
-                report_date = report_dates[i]
-                filing_date = filing_dates[i]
-                primary_document = primary_documents[i]
-
-                filing_directory_url = f"https://www.sec.gov/Archives/edgar/data/{cik_num}/{accession_number}/"
-                try:
-                    dir_response = requests.get(filing_directory_url, headers=headers_dict)
-                    dir_response.raise_for_status()
-                    soup = BeautifulSoup(dir_response.content, 'html.parser')
-                    xml_url = None
-                    for link in soup.find_all('a'):
-                        href = link.get('href')
-                        if href and ('infotable.xml' in href.lower() or 'holding.xml' in href.lower()):
-                            xml_url = f"https://www.sec.gov{href}"
-                            break
-                    
-                    if not xml_url:
-                        for link in soup.find_all('a'):
-                            href = link.get('href')
-                            if href and href.lower().endswith('.xml') and 'primary_doc.xml' not in href.lower():
-                                xml_url = f"https://www.sec.gov{href}"
-                                break
-
-                    if not xml_url:
-                        xml_url = f"https://www.sec.gov/Archives/edgar/data/{cik_num}/{accession_number}/{primary_document}"
-
-                    urls_found.append({'reportDate': report_date, 'url': xml_url, 'filingDate': filing_date, 'accessionNumber': accession_number_raw})
-                except requests.exceptions.RequestException as e:
-                    print(f"Could not fetch directory for {accession_number}: {e}")
-                    continue
-                finally:
-                    print("Sleeping before the next request for 0.12s")
-                    time.sleep(0.12) # it is crucial that we sleep this time cause if >10req/s the IP will be rate limited for 10mins. So we limit to about 8req/s
-
-        return urls_found
-
-    try:
-        response = requests.get(initial_url, headers=headers)
-        response.raise_for_status()
-        data = response.json()
-        
-        if 'filings' in data and 'recent' in data['filings']:
-            all_urls.extend(process_filing_data(data['filings']['recent'], cik, headers))
-
-        if 'filings' in data and 'files' in data['filings']:
-            for file_info in data['filings']['files']:
-                file_name = file_info.get('name')
-                if file_name:
-                    urls_to_process.append(f"https://data.sec.gov/submissions/{file_name}")
-        
-        processed_file_names.add(initial_url.split('/')[-1])
-
-        for url in urls_to_process:
-            file_name = url.split('/')[-1]
-            if file_name in processed_file_names:
+def list_13f_filings(cik, since=''):
+    '''13F-HR filings of a fund, newest report first. A report that was filed twice appears once.'''
+    base = 'https://data.sec.gov/submissions/'
+    data = sec_get(f'{base}CIK{cik.zfill(10)}.json').json()
+    blocks = [data['filings']['recent']]
+    # "recent" stops at 1,000 filings, which for a large bank can be a few weeks.
+    blocks += [sec_get(base + f['name']).json() for f in data['filings'].get('files', [])
+               if f.get('filingTo', '9999') >= since]
+    filings = {}
+    for block in blocks:
+        for i, form in enumerate(block['form']):
+            if form != '13F-HR' or not block['reportDate'][i]:
                 continue
+            filing = {'reportDate': block['reportDate'][i], 'filingDate': block['filingDate'][i],
+                      'accessionNumber': block['accessionNumber'][i]}
+            known = filings.get(filing['reportDate'])
+            if not known or filing['filingDate'] > known['filingDate']:
+                filings[filing['reportDate']] = filing
+    return [filings[report] for report in sorted(filings, reverse=True)]
 
-            print(f"Processing older filings from: {file_name}")
-            try:
-                resp = requests.get(url, headers=headers)
-                resp.raise_for_status()
-                older_data = resp.json()
-                all_urls.extend(process_filing_data(older_data, cik, headers))
-                processed_file_names.add(file_name)
-            except requests.exceptions.RequestException as e:
-                print(f"couldnt fetch or process older filing file {url}: {e}")
-                continue
 
-    except requests.exceptions.RequestException as e:
-        print(f"Error fetching initial submissions for CIK {cik}: {e}")
-        return []
+def download_holdings(cik, filing):
+    '''Fetch and parse the information table of one filing.'''
+    accession = filing['accessionNumber']
+    folder = f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/"
+    names = [item['name'] for item in sec_get(folder + 'index.json').json()['directory']['item']]
+    tables = [n for n in names if n.lower().endswith('.xml') and n.lower() != 'primary_doc.xml']
+    tables.sort(key=lambda n: not re.search(r'info.?table|holding', n.lower()))
+    # Before 2013 the holdings are inside the complete submission text file.
+    document = tables[0] if tables else f'{accession}.txt'
+    return parse_13f_holdings(sec_get(folder + document).content, filing['filingDate'])
 
-    print(f"Found {len(all_urls)} total 13F-HR filings for CIK {cik}.")
-    return all_urls
+
+def past_allocation_path(cik, report_date):
+    return os.path.join(PAST_ALLOCATIONS_DIR, cik.zfill(10), f'{report_date}.csv')
+
+
+def stored_reports(cik):
+    paths = glob.glob(os.path.join(PAST_ALLOCATIONS_DIR, cik.zfill(10), '*.csv'))
+    return sorted(os.path.basename(p)[:-4] for p in paths)
+
+
+def store_filing(cik, filing, map_new_cusips=True):
+    '''Download one filing into past_allocations. Returns False if it has no readable holdings.'''
+    holdings = download_holdings(cik, filing)
+    if holdings.empty:
+        print(f"No holdings could be read from {filing['accessionNumber']} ({filing['reportDate']})")
+        return False
+    if map_new_cusips:
+        large = holdings.loc[holdings['value'] > 0.005 * holdings['value'].sum(), 'cusip']
+        tickers = get_cusip_tickers(holdings['cusip'].unique(), retry=large)
+    else:
+        tickers = load_cusip_ct()
+    allocations = build_allocations(holdings, tickers).assign(**filing)
+    path = past_allocation_path(cik, filing['reportDate'])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    # In one step, because a file that was only half written would count as stored from then on.
+    allocations[COLUMNS + ['filingDate', 'reportDate', 'accessionNumber']].to_csv(path + '.tmp', index=False)
+    os.replace(path + '.tmp', path)
+    return True
+
+
+def fetch_new_filings(cik, map_new_cusips=True):
+    '''Store every report newer than the newest one on disk, however many quarters that is.'''
+    stored = stored_reports(cik)
+    newest = stored[-1] if stored else ''
+    filings = list_13f_filings(cik, since=newest or (date.today() - timedelta(days=200)).isoformat())
+    if filings and not stored:
+        filings = list_13f_filings(cik)  # a fund that was just added: load its whole history
+        update_fund_data(cik, {'earliest_filing_date': filings[-1]['reportDate']})
+    return [f['reportDate'] for f in reversed(filings)
+            if f['reportDate'] > newest and store_filing(cik, f, map_new_cusips)]
+
 
 def fetch_all_past_allocations(cik):
-    print(f"--- Fetching all past allocations for CIK: {cik} ---")
-    furls = get_all_13f_furls(cik)
-    if not furls:
-        print("Could not find any 13F filings.")
+    '''Download the complete filing history of a fund, skipping reports that are already stored.'''
+    filings = list_13f_filings(cik)
+    if not filings:
+        print(f'No 13F filings found for CIK {cik}')
         return
+    update_fund_data(cik, {'earliest_filing_date': filings[-1]['reportDate']})
+    stored = set(stored_reports(cik))
+    for filing in reversed(filings):
+        if filing['reportDate'] not in stored:
+            try:
+                store_filing(cik, filing)
+            except requests.exceptions.RequestException as e:
+                print(f"Skipping {filing['reportDate']}: {e}")
 
-    if furls:
-        earliest_date = min(pd.to_datetime(f['reportDate']) for f in furls)
-        update_fund_data(cik, {'earliest_filing_date': earliest_date.strftime('%Y-%m-%d')})
-        print(f"Set earliest filing date for CIK {cik} to {earliest_date.strftime('%Y-%m-%d')}")
 
-    for filing in furls:
-        report_date = filing['reportDate']
-        filing_date = filing['filingDate']
-        accession_number = filing['accessionNumber']
-        xml_url = filing['url']
+def publish_latest_allocations(cik):
+    '''Refresh sec/allocations/{cik}.csv, the file behind the site, from the newest stored filing.'''
+    stored = stored_reports(cik)
+    if not stored:
+        return None
+    latest = pd.read_csv(past_allocation_path(cik, stored[-1]), dtype={'cusip': str}, keep_default_na=False)
+    allocations = build_allocations(latest, load_cusip_ct())
+    os.makedirs(ALLOCATIONS_DIR, exist_ok=True)
+    allocations.to_csv(os.path.join(ALLOCATIONS_DIR, f'{cik.zfill(10)}.csv'), index=False)
+    return stored[-1]
 
-        output_dir = f'./sec/past_allocations/{cik}'
-        os.makedirs(output_dir, exist_ok=True)
-        output_path = os.path.join(output_dir, f"{report_date}.csv")
 
-        if os.path.exists(output_path):
-            # For now, if a file for a report date exists, its just skipped.
-            print(f"Skipping filing for {report_date} - already fetched")
-            continue
-        
-        print(f"\n--- Processing filing for {report_date} ---")
-        print(f"Found 13F info table at: {xml_url}")
+def generate_investment_allocations(cik):
+    '''Fetch whatever a fund has filed since the last run. Returns the date of its newest report.'''
+    cik = cik.zfill(10)
+    fetch_new_filings(cik)
+    return publish_latest_allocations(cik)
 
-        holdings_13f = parse_13f_holdings(xml_url)
-        if holdings_13f.empty:
-            print(f"No holdings data could be parsed from the 13F filing for {report_date}.")
-            continue
 
-        unique_cusips = holdings_13f['cusip'].unique().tolist()
-        cusip_to_ticker_map = get_cusip_tickers(unique_cusips)
-        holdings_13f['ticker'] = holdings_13f['cusip'].map(cusip_to_ticker_map)
-        total_portfolio_value = holdings_13f['value'].sum()
-        holdings_13f['allocation_percent'] = (holdings_13f['value'] / total_portfolio_value) * 100
-
-        final_columns = ['ticker', 'nameOfIssuer', 'cusip', 'value', 'shares', 'allocation_percent']
-        f_alloc = holdings_13f.sort_values(by='allocation_percent', ascending=False)[final_columns]
-        
-        f_alloc['filingDate'] = filing_date
-        f_alloc['reportDate'] = report_date
-        f_alloc['accessionNumber'] = accession_number
-
-        f_alloc.to_csv(output_path, index=False)
-
-        print(f"Report at {report_date} saved to: {output_path}")
-
-if __name__ == "__main__":
-    renaissance_cik = '0001050464' # renaissance technologies
-    generate_investment_allocations(renaissance_cik)
+if __name__ == '__main__':
+    print(generate_investment_allocations('0001067983'))  # Berkshire Hathaway

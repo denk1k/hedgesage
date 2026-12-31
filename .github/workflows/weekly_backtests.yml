@@ -1,0 +1,57 @@
+name: Weekly Backtests
+
+on:
+  schedule:
+    - cron: "17 5 * * 6" # Saturday morning UTC, once Friday's closing prices are final
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Recompute the whole history instead of only adding the latest weeks (takes hours)
+        type: boolean
+        default: false
+
+# Both data jobs push to main, so they take turns.
+concurrency:
+  group: data-updates
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-26.04 # pinned, see daily_fetch.yml
+    timeout-minutes: 350
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.ref_name }} # the newest commit, not the one from when this job was queued
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/docs/
+          !/sec/backtests/*.html
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+        cache: pip
+
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+
+    - name: Test
+      run: python -m unittest discover tests
+
+    - name: Update backtests and the walk-forward portfolio
+      run: python ${{ inputs.full && 'runner_do_backtests.py' || 'runner_incremental_backtests.py' }}
+
+    - name: Commit and push changes
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add sec top_funds.json
+        git diff --cached --quiet && exit 0
+        git commit --quiet -m "Update of backtests"
+        git pull --quiet --rebase
+        git push

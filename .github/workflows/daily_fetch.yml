@@ -2,37 +2,54 @@ name: Daily Fetch Hedge Fund Allocations
 
 on:
   schedule:
-    - cron: "0 0 * * *" # Runs every day at midnight UTC
-  # push:
-  #   branches:
-  #     - main
+    - cron: "23 0 * * *" # Every day at 00:23 UTC. GitHub delays or drops jobs scheduled on the full hour.
+  workflow_dispatch: # adds a "Run workflow" button on the Actions page
+
+# Both data jobs push to main, so they take turns.
+concurrency:
+  group: data-updates
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    # Pinned on purpose. This job stopped working on 15 November 2026, when "ubuntu-latest"
+    # moved to an image that no longer had the Python version it asked for.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 240
 
     steps:
-    - uses: actions/checkout@v3
-
-    - name: Set up Python 3.9
-      uses: actions/setup-python@v4
+    - uses: actions/checkout@v7
       with:
-        python-version: 3.9
+        ref: ${{ github.ref_name }} # the newest commit, not the one from when this job was queued
+        # The website and the old standalone charts (3 GB) are not needed here.
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/docs/
+          !/sec/backtests/*.html
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+        cache: pip
 
     - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      run: pip install -r requirements.txt
 
-    - name: Run script
+    - name: Fetch new filings
       env:
         FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
       run: python runner_update_allocations.py
 
     - name: Commit and push changes
-      uses: stefanzweifel/git-auto-commit-action@v4
-      with:
-        commit_message: "Update of hedge fund allocations"
-        branch: main
+      if: always() # what was fetched before a failure is still good
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add sec top_funds.json
+        git diff --cached --quiet && exit 0
+        git commit --quiet -m "Update of hedge fund allocations"
+        git pull --quiet --rebase
+        git push
