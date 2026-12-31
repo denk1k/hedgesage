@@ -4,9 +4,16 @@
   import * as Select from "$lib/components/ui/select/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Label } from "$lib/components/ui/label/index.js";
+  import { loadFunds, loadHoldings, type Holding } from "$lib/data";
 
   export let funds: [string, any][] | null = null;
   export let defaultAllocationStrategy: string;
+
+  let open = false;
+  // Pages without a list of their own get all funds that have results, once the drawer is opened.
+  $: if (open && !funds) {
+    loadFunds().then((all) => (funds = Object.entries(all).filter(([, fund]) => fund.backtest_results)));
+  }
 
   let selectedFunds: Record<string, boolean> = {};
   $: if (funds) {
@@ -58,64 +65,38 @@
         return;
       }
 
-      const allocationPromises = activeFunds.map(async ([cik]) => {
-        try {
-          const response = await fetch(`https://raw.githubusercontent.com/denk1k/hedgesage/refs/heads/main/sec/allocations/${cik}.csv`);
-          if (!response.ok) {
-            console.error(`Failed to fetch allocations for CIK ${cik}`);
-            return { cik, allocations: [] };
-          }
-          const csvText = await response.text();
-          const rows = csvText.split('\n');
-          const header = rows.shift()?.split(',');
-          if (!header) return { cik, allocations: [] };
+      const holdings = await Promise.all(
+        activeFunds.map(([cik]) =>
+          loadHoldings(cik).catch((e) => {
+            console.error(`Error loading allocations for CIK ${cik}:`, e);
+            return [] as Holding[];
+          })
+        )
+      );
 
-          const parsedData = rows.map(row => {
-            const values = row.split(',');
-            return header.reduce((obj, key, index) => {
-              obj[key.trim()] = values[index];
-              return obj;
-            }, {});
-          }).filter(d => d.ticker);
-
-          return { cik, allocations: parsedData };
-        } catch (e) {
-          console.error(`Error processing allocations for CIK ${cik}:`, e);
-          return { cik, allocations: [] };
-        }
-      });
-
-      const fetchedAllocations = await Promise.all(allocationPromises);
-      const allocationsMap = new Map(fetchedAllocations.map(item => [item.cik, item.allocations]));
-
+      // A fund with a negative ratio gets no money rather than a negative share.
+      const metricOf = (fundData: any) => Math.max(0, fundData.backtest_results?.[allocationMetric] ?? 0);
       const totalMetricValue = activeFunds.reduce((sum, [, fundData]) => {
         if (allocationMetric === "even") {
           return sum + 1;
         }
-        return sum + (fundData.backtest_results?.[allocationMetric] ?? 0);
+        return sum + metricOf(fundData);
       }, 0);
 
       const portfolioAllocations: Record<string, number> = {};
 
-      for (const [cik, fundData] of activeFunds) {
+      activeFunds.forEach(([, fundData], i) => {
         const weight = (allocationMetric === "even" || totalMetricValue === 0)
           ? 1 / activeFunds.length
-          : (fundData.backtest_results?.[allocationMetric] ?? 0) / totalMetricValue;
+          : metricOf(fundData) / totalMetricValue;
 
-        const fundAllocations = allocationsMap.get(cik);
-        if (fundAllocations) {
-          for (const allocation of fundAllocations) {
-            const ticker = allocation.ticker;
-            const percentage = parseFloat(allocation.allocation_percent);
-            if (ticker && !isNaN(percentage)) {
-              if (!portfolioAllocations[ticker]) {
-                portfolioAllocations[ticker] = 0;
-              }
-              portfolioAllocations[ticker] += (percentage / 100) * weight;
-            }
-          }
+        // Holdings without a known ticker cannot be bought, so the others share their part.
+        const buyable = holdings[i].filter(({ ticker }) => ticker && ticker !== "N/A");
+        const total = buyable.reduce((sum, { allocation_percent }) => sum + allocation_percent, 0);
+        for (const { ticker, allocation_percent } of buyable) {
+          portfolioAllocations[ticker] = (portfolioAllocations[ticker] ?? 0) + (allocation_percent / total) * weight;
         }
-      }
+      });
 
       if (Object.keys(portfolioAllocations).length === 0) {
         alert("Could not generate portfolio. The selected funds may not have allocation data available, or the data may be invalid.");
@@ -158,7 +139,7 @@
   })();
 </script>
 
-<Drawer.Root>
+<Drawer.Root bind:open>
   <Drawer.Trigger class={buttonVariants({ variant: "outline" })}>Create a portfolio</Drawer.Trigger>
   <Drawer.Content class="h-[90vh]">
     <div class="p-4 h-full flex flex-col">

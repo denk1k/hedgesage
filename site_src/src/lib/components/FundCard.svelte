@@ -3,19 +3,17 @@
     import * as Select from "$lib/components/ui/select/index.js";
     import * as Alert from "$lib/components/ui/alert/index.js";
     import * as Drawer from "$lib/components/ui/drawer/index.js";
-    import * as Chart from "$lib/components/ui/chart/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index";
     import { Button, buttonVariants } from "$lib/components/ui/button";
-    import { AreaChart, LineChart } from "layerchart";
-    import { scaleUtc } from "d3-scale";
-    import { format } from 'd3-format';
     import { base } from '$app/paths';
-    import { curveNatural } from "d3-shape";
     import Expand from "@lucide/svelte/icons/expand";
+    import BacktestChart from "$lib/components/BacktestChart.svelte";
     import AllocationsDataTable from "$lib/components/AllocationsDataTable.svelte";
     import { Skeleton } from "$lib/components/ui/skeleton/index.js";
     import { onMount, onDestroy } from "svelte";
     import { cn } from "$lib/utils";
+    import { loadBacktest, loadHoldings, type Holding } from "$lib/data";
+    import { metrics, type Metric } from "$lib/metrics";
 
     export let cik: string;
     export let fundData: any;
@@ -23,8 +21,8 @@
     let chartVisible = false;
     let cardRef: HTMLElement;
 
-    export let metricType: string = "copy";
-    let activeMetric: string = metricType; // Local state for interaction
+    export let metricType: Metric = "copy";
+    let activeMetric: Metric = metricType; // Local state for interaction
 
     // Sync local state when prop changes (from global filter)
     $: if (metricType) {
@@ -36,62 +34,32 @@
     let error: string | null = null;
     let drawerOpen = false;
     let allocationsDrawerOpen = false;
-    let allocationsData: AllocationData[] | null = null;
+    let allocationsData: Holding[] | null = null;
     let isAllocationsLoading = false;
     let allocationsError: string | null = null;
-
-    interface AllocationData {
-        ticker: string;
-        allocation_percent: string;
-        [key: string]: string;
-    }
-
-    const metricSuffixes: Record<string, string> = {
-        fund: "_fund",
-        copy: "_copy",
-        copy_scaled: "_copy_scaled",
-    };
-
-     const metrics = {
-        copy: {
-            label: 'Copied',
-            tooltip: 'Performance based on copying the fund\'s holdings, rebalanced on filing dates (Available 45 days after quarter end).',
-            suffix: '_copy'
-        },
-        copy_scaled: {
-            label: 'Copied (Scaled)',
-            tooltip: 'Performance based on copying the fund\'s holdings, scaled to 100% exposure, rebalanced on filing dates.',
-            suffix: '_copy_scaled'
-        },
-        fund: {
-            label: 'Original',
-            tooltip: 'The actual reported performance of the fund.',
-            suffix: '_fund'
-        }
-    };
 
     $: selectedMetrics = fundData.backtest_results
         ? {
               earliest_filing_date: fundData.earliest_filing_date || null,
               total_return:
                   fundData.backtest_results[
-                      `total_return${metricSuffixes[activeMetric]}`
+                      `total_return${metrics[activeMetric].suffix}`
                   ] ?? null,
               annualized_return:
                   fundData.backtest_results[
-                      `annualized_return${metricSuffixes[activeMetric]}`
+                      `annualized_return${metrics[activeMetric].suffix}`
                   ] ?? null,
               sharpe_ratio:
                   fundData.backtest_results[
-                      `sharpe_ratio${metricSuffixes[activeMetric]}`
+                      `sharpe_ratio${metrics[activeMetric].suffix}`
                   ] ?? null,
               max_drawdown:
                   fundData.backtest_results[
-                      `max_drawdown${metricSuffixes[activeMetric]}`
+                      `max_drawdown${metrics[activeMetric].suffix}`
                   ] ?? null,
               calmar_ratio:
                   fundData.backtest_results[
-                      `calmar_ratio${metricSuffixes[activeMetric]}`
+                      `calmar_ratio${metrics[activeMetric].suffix}`
                   ] ?? null,
           }
         : null;
@@ -151,39 +119,7 @@
         isLoading = true;
         error = null;
         try {
-            const response = await fetch(
-                `https://raw.githubusercontent.com/denk1k/hedgesage/refs/heads/main/sec/backtests/${cik}_backtest_values.csv`,
-                { signal }
-            );
-            if (!response.ok) {
-                throw new Error(`Chart data not available for this fund.`);
-            }
-            const csvText = await response.text();
-            const rows = csvText.split("\n").slice(1); // skip header
-            const parseValue = (val: string) =>
-                val.trim() === "" ? null : +val;
-            const parsedData = rows
-                .map((row) => {
-                    const [date, copy, copy_scaled, fund] = row.split(",");
-                    if (!date) return null;
-                    return {
-                        date: new Date(date),
-                        PortfolioValue_copy: parseValue(copy),
-                        PortfolioValue_copy_scaled: parseValue(copy_scaled),
-                        PortfolioValue_fund: parseValue(fund),
-                    };
-                })
-                .filter(
-                    (d): d is Exclude<typeof d, null> =>
-                        d !== null &&
-                        d.date instanceof Date &&
-                        !isNaN(d.date.valueOf()),
-                );
-
-            if (parsedData.length === 0) {
-                throw new Error("CSV invalid");
-            }
-            
+            const parsedData = await loadBacktest(cik, signal);
             if (chartVisible) {
                 chartData = parsedData;
             }
@@ -201,37 +137,7 @@
         isAllocationsLoading = true;
         allocationsError = null;
         try {
-            const response = await fetch(
-                `https://raw.githubusercontent.com/denk1k/hedgesage/refs/heads/main/sec/allocations/${cik}.csv`,
-            );
-            if (!response.ok) {
-                throw new Error(
-                    `Allocations data not available for this fund.`,
-                );
-            }
-            console.log("Alloc response OK");
-            const csvText = await response.text();
-            const rows = csvText.split("\n");
-            const header = rows.shift()?.split(",");
-            if (!header) {
-                throw new Error("Invalid CSV header");
-            }
-
-            const parsedData = rows
-                .map((row) => {
-                    const values = row.split(",");
-                    const rowData: AllocationData = header.reduce(
-                        (obj: Record<string, string>, key, index) => {
-                            obj[key.trim()] = values[index];
-                            return obj;
-                        },
-                        {} as AllocationData,
-                    );
-                    return rowData;
-                })
-                .filter((d) => d.ticker); // no empty rows
-
-            allocationsData = parsedData;
+            allocationsData = await loadHoldings(cik);
         } catch (e: any) {
             allocationsError = e.message;
         } finally {
@@ -239,25 +145,6 @@
         }
     }
 
-    const chartConfig = {
-        PortfolioValue_copy: { label: "Copied", color: "blue" },
-        PortfolioValue_copy_scaled: { label: "Copied (Scaled)", color: "yellow" },
-        PortfolioValue_fund: { label: "Original", color: "red" },
-    } satisfies Chart.ChartConfig;
-
-    const metricToSeriesKey: Record<string, keyof typeof chartConfig> = {
-        fund: "PortfolioValue_fund",
-        copy: "PortfolioValue_copy",
-        copy_scaled: "PortfolioValue_copy_scaled",
-    };
-
-    $: activeSeries = [
-        {
-            key: metricToSeriesKey[activeMetric],
-            label: chartConfig[metricToSeriesKey[activeMetric]].label,
-            color: chartConfig[metricToSeriesKey[activeMetric]].color,
-        },
-    ];
 
     $: if (
         allocationsDrawerOpen &&
@@ -284,12 +171,12 @@
     <Card.Root>
         <Card.Header>
              <div class="flex justify-between items-start gap-4">
-                <div>
+                <div class="min-w-0 wrap-anywhere">
                    <Card.Title>
-                        <a href="{base}/funds/{cik}" class="hover:underline transition-all">{@html fundData.name}</a>
+                        <a href="{base}/funds/{cik}" class="hover:underline transition-all">{fundData.name}</a>
                     </Card.Title>
                 </div>
-                <span class="text-xs text-muted-foreground/60 font-mono">CIK: {cik}</span>
+                <span class="shrink-0 text-xs text-muted-foreground/60 font-mono">CIK: {cik}</span>
             </div>
             
         </Card.Header>
@@ -308,7 +195,7 @@
                                                 size: "sm", 
                                                 className: "h-7 text-xs px-2" 
                                             })}
-                                            onclick={() => activeMetric = key}
+                                            onclick={() => activeMetric = key as Metric}
                                         >
                                             {m.label}
                                         </Tooltip.Trigger>
@@ -374,7 +261,7 @@
                     </div>
                 {/if}
                 <div
-                    class="relative h-[250px] pl-4 flex items-center justify-center rounded-md border"
+                    class="relative h-[250px] flex items-center justify-center rounded-md border"
                 >
                     {#if chartVisible}
                         {#if isLoading}
@@ -406,41 +293,7 @@
                                 <Expand class="h-3 w-3" />
                             </Button>
                             {#key activeMetric}
-                                <Chart.Container
-                                    config={chartConfig}
-                                    class="aspect-auto h-full w-full"
-                                >
-                                    <LineChart
-                                        data={chartData}
-                                        x="date"
-                                        xScale={scaleUtc()}
-                                        series={activeSeries}
-                                        props={{
-                                            spline: {
-                                                curve: curveNatural,
-                                                motion: "tween",
-                                                strokeWidth: 2,
-                                            },
-                                            yAxis: {
-                                                ticks: 10,
-                                                format: (v) =>
-                                                    `${(v / 1000000).toFixed(1)}M`,
-                                            },
-                                            xAxis: {
-                                                ticks: 5,
-                                                format: (v) =>
-                                                    v.toLocaleDateString(
-                                                        "en-US",
-                                                        {
-                                                            month: "short",
-                                                            year: "numeric",
-                                                        },
-                                                    ),
-                                            },
-                                            highlight: { points: { r: 4 } },
-                                        }}
-                                    />
-                                </Chart.Container>
+                                <BacktestChart data={chartData} shown={[activeMetric]} />
                             {/key}
                         {/if}
                     {:else}
@@ -464,62 +317,23 @@
         {#if drawerOpen}
         <Drawer.Header>
             <Drawer.Title
-                >{@html fundData.name} - Performance Chart</Drawer.Title
+                >{fundData.name} - Performance Chart</Drawer.Title
             >
         </Drawer.Header>
-        <div class="h-[90vh] overflow-auto px-8 scrollbar-hide">
-            {#if chartData}
-                <Chart.Container
-                    config={chartConfig}
-                    class="aspect-auto h-full w-full"
-                >
-                    <LineChart
-                        data={chartData}
-                        x="date"
-                        xScale={scaleUtc()}
-                        series={[
-                            {
-                                key: "PortfolioValue_fund",
-                                label: "Fund",
-                                color: chartConfig.PortfolioValue_fund.color,
-                            },
-                            {
-                                key: "PortfolioValue_copy",
-                                label: "Copy",
-                                color: chartConfig.PortfolioValue_copy.color,
-                            },
-                            {
-                                key: "PortfolioValue_copy_scaled",
-                                label: "Copy (Scaled)",
-                                color: chartConfig.PortfolioValue_copy_scaled
-                                    .color,
-                            },
-                        ]}
-                        seriesLayout="stack"
-                        legend
-                        props={{
-                            spline: {
-                                curve: curveNatural,
-                                motion: "tween",
-                                strokeWidth: 2,
-                            },
-
-                            xAxis: {
-                                ticks: 10,
-                                format: (v) =>
-                                    v.toLocaleDateString("en-US", {
-                                        month: "short",
-                                        year: "numeric",
-                                    }),
-                            },
-                            yAxis: {
-                                ticks: 10,
-                                format: (v) => `${(v / 1000000).toFixed(1)}M`,
-                            },
-                        }}
-                    />
-                </Chart.Container>
-            {/if}
+        <div class="flex h-[90vh] min-h-0 flex-col gap-3 px-4 pb-4">
+            <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                {#each Object.values(metrics) as { label, color }}
+                    <span class="inline-flex items-center gap-2">
+                        <span class="h-0.5 w-4 rounded-full" style:background={color}></span>
+                        {label}
+                    </span>
+                {/each}
+            </div>
+            <div class="min-h-0 flex-1">
+                {#if chartData}
+                    <BacktestChart data={chartData} shown={["copy", "copy_scaled", "fund"]} />
+                {/if}
+            </div>
         </div>
         {/if}
     </Drawer.Content>
@@ -530,7 +344,7 @@
         {#if allocationsDrawerOpen}
         <div class="p-4">
             <Drawer.Header>
-                <Drawer.Title>{@html fundData.name} - Allocations</Drawer.Title>
+                <Drawer.Title>{fundData.name} - Allocations</Drawer.Title>
                 <Drawer.Description>
                     This page shows the current allocations for the hedge fund.<br />
                     Last updated: {meta?.technical_update_date || "N/A"}<br />

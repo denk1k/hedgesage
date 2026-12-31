@@ -13,12 +13,21 @@
     import { page } from "$app/stores";
     import { goto } from "$app/navigation";
     import { browser } from "$app/environment";
+    import { onMount } from "svelte";
+    import { loadFunds, loadJson } from "$lib/data";
 
     export let data;
 
-    $: funds = data.funds;
+    let { funds, allocationsMeta } = data;
+    onMount(async () => {
+        try {
+            [funds, allocationsMeta] = await Promise.all([loadFunds(), loadJson("sec/allocations_meta.json")]);
+        } catch (e) {
+            console.error("Showing the data this page was built with:", e);
+        }
+    });
 
-    let metricType = "copy_scaled";
+    let metricType: "fund" | "copy" | "copy_scaled" = "copy_scaled";
     let sortMetric = "sharpe_ratio";
     let searchQuery = "";
 
@@ -92,9 +101,9 @@
         "max_drawdown",
     ];
 
-    function calculateMonths(filingDate: string): number {
-        if (!filingDate) return 0;
-        const start = new Date(filingDate);
+    function calculateMonths(firstDay: string): number {
+        if (!firstDay) return 0;
+        const start = new Date(firstDay);
         const end = new Date();
 
         let months;
@@ -117,7 +126,7 @@
               const totalReturn = results[`total_return_${filterMetricType}`];
               const annualizedReturn =
                   results[`annualized_return_${filterMetricType}`];
-              const months = calculateMonths(fundData.earliest_filing_date);
+              const months = calculateMonths(results[`start_date_${filterMetricType}`]);
 
               if (searchQuery) {
                   const query = searchQuery.toLowerCase();
@@ -189,6 +198,7 @@
 </script>
 
 <svelte:head>
+    <title>Hedge Fund Backtesting and Portfolio Creation | HedgeSage</title>
     {#if currentPage > 1}
         <link rel="prev" href="https://denk1k.github.io/hedgesage/?page={currentPage - 1}" />
     {/if}
@@ -202,7 +212,7 @@
 <main class="container mx-auto p-4">
 
     <div class="flex flex-wrap items-center mb-4 gap-2">
-        <div class="flex items-center gap-2 w-full md:w-auto">
+        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <h2 class="text-xl font-semibold">Hedge funds sorted by</h2>
             <Select.Root type="single" bind:value={metricType}>
                 <Select.Trigger class="w-[150px]">
@@ -252,7 +262,7 @@
             <Popover.Root>
                 <Popover.Trigger>
                     {#snippet child({ props })}
-                        <Button {...props} variant="outline" size="icon">
+                        <Button {...props} variant="outline" size="icon" aria-label="Filters">
                             <FilterIcon class="size-4" />
                         </Button>
                     {/snippet}
@@ -373,7 +383,7 @@
     {#if funds}
         <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {#each paginatedFunds as [cik, fundData] (cik)}
-                <FundCard {cik} {fundData} {metricType} meta={data.allocationsMeta?.[cik]} />
+                <FundCard {cik} {fundData} {metricType} meta={allocationsMeta?.[cik]} />
             {/each}
         </div>
 
@@ -382,7 +392,7 @@
             <div class="flex justify-center mt-8">
                 <Pagination.Root count={filteredFunds.length} perPage={itemsPerPage} page={currentPage}>
                     {#snippet children({ pages, currentPage })}
-                        <Pagination.Content>
+                        <Pagination.Content class="flex-wrap justify-center">
                             <Pagination.Item>
                                 <Pagination.PrevButton onclick={() => changePage(currentPage - 1)} />
                             </Pagination.Item>

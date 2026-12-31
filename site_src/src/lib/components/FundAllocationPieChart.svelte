@@ -9,8 +9,11 @@
   export let technical_update_date: string = "N/A";
   export let practical_update_date: string = "N/A";
 
+  // Diversified funds would get thousands of slices, which freezes the page, and the colours turn white after 25.
+  const MAX_SLICES = 20;
+
   // Process data for the chart
-  // Group into Top 4 + Other
+  // Group into the largest holdings + Other
   $: processedData = (() => {
       if (!data || data.length === 0) return [];
       
@@ -36,8 +39,7 @@
           currentTopSum += val;
       }
       
-      // Safety cap to prevent too many slices if distribution is flat (optional but good practice, keeping ample space)
-      // if (splitIndex > 30) splitIndex = 30;
+      splitIndex = Math.min(splitIndex, MAX_SLICES);
 
       const top = sorted.slice(0, splitIndex);
       const others = sorted.slice(splitIndex);

@@ -65,6 +65,13 @@ export const GET: RequestHandler = async () => {
         <priority>1.0</priority>
     </url>`);
 
+        urls.push(`    <url>
+        <loc>${BASE_URL}/walk-forward</loc>
+        <lastmod>${today}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+    </url>`);
+
         // first page with filters=clear to show all funds
         urls.push(`    <url>
         <loc>${BASE_URL}/?filters=clear</loc>

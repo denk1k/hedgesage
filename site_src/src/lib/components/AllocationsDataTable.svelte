@@ -5,70 +5,58 @@
   } from "$lib/components/ui/data-table/index.js";
   import {
     type ColumnDef,
-    type ColumnFiltersState,
-    type PaginationState,
-    type RowSelectionState,
     type SortingState,
-    type VisibilityState,
     getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
     getSortedRowModel
   } from "@tanstack/table-core";
+  import ArrowDown from "@lucide/svelte/icons/arrow-down";
+  import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import * as Table from "$lib/components/ui/table/index.js";
   import { Button } from "$lib/components/ui/button/index.js";
+  import type { Holding } from "$lib/data";
 
-  export let data: any[];
+  let { data }: { data: Holding[] } = $props();
 
-  type Allocation = {
-    ticker: string;
-    nameOfIssuer: string;
-    value: string;
-    shares: string;
-    allocation_percent: string;
-  };
+  // Large funds report thousands of holdings, and drawing them all at once freezes the page.
+  const STEP = 500;
+  let shown = $state(100);
+  let sorting = $state<SortingState>([]);
 
-  const columns: ColumnDef<Allocation>[] = [
-    {
-      accessorKey: "ticker",
-      header: "Ticker",
-    },
-    {
-      accessorKey: "nameOfIssuer",
-      header: "Company Name",
-    },
+  const columns: ColumnDef<Holding>[] = [
+    { accessorKey: "ticker", header: "Ticker" },
+    { accessorKey: "nameOfIssuer", header: "Company Name" },
     {
       accessorKey: "value",
       header: "Value",
-      cell: ({ row }) => {
-        const amount = parseFloat(row.getValue("value"));
-        const formatted = new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "USD",
-        }).format(amount);
-        return formatted;
-      },
+      cell: ({ row }) =>
+        row.original.value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }),
     },
-    {
-      accessorKey: "shares",
-      header: "Shares",
-    },
+    { accessorKey: "shares", header: "Shares", cell: ({ row }) => row.original.shares.toLocaleString("en-US") },
     {
       accessorKey: "allocation_percent",
       header: "Allocation %",
-      cell: ({ row }) => {
-        const value = parseFloat(row.getValue("allocation_percent"));
-        return `${value.toFixed(5)}%`;
-      }
+      cell: ({ row }) => `${row.original.allocation_percent.toFixed(2)}%`,
     },
   ];
 
   const table = createSvelteTable({
-    data,
+    get data() {
+      return data;
+    },
     columns,
+    state: {
+      get sorting() {
+        return sorting;
+      },
+    },
+    onSortingChange: (change) => {
+      sorting = change instanceof Function ? change(sorting) : change;
+    },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
+
+  const rows = $derived(table.getRowModel().rows);
 </script>
 
 <div class="rounded-md border">
@@ -77,28 +65,22 @@
       {#each table.getHeaderGroups() as headerGroup}
         <Table.Row>
           {#each headerGroup.headers as header}
-            <Table.Head>
-              {#if header.isPlaceholder}
-                &nbsp;
-              {:else}
-                <Button variant="ghost" on:click={header.column.getToggleSortingHandler()}>
-                  <FlexRender
-                    content={header.column.columnDef.header}
-                    context={header.getContext()}
-                  />
-                  {{
-                    asc: ' 🔼',
-                    desc: ' 🔽',
-                  }[header.column.getIsSorted() as string] ?? ''}
-                </Button>
-              {/if}
+            {@const sorted = header.column.getIsSorted()}
+            <Table.Head aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined}>
+              <Button variant="ghost" class="-mx-2 px-2 has-[>svg]:px-2" onclick={header.column.getToggleSortingHandler()}>
+                <FlexRender
+                  content={header.column.columnDef.header}
+                  context={header.getContext()}
+                />
+                {#if sorted === "asc"}<ArrowUp class="size-4" />{:else if sorted === "desc"}<ArrowDown class="size-4" />{/if}
+              </Button>
             </Table.Head>
           {/each}
         </Table.Row>
       {/each}
     </Table.Header>
     <Table.Body>
-      {#each table.getRowModel().rows as row}
+      {#each rows.slice(0, shown) as row (row.id)}
         <Table.Row>
           {#each row.getVisibleCells() as cell}
             <Table.Cell>
@@ -113,3 +95,11 @@
     </Table.Body>
   </Table.Root>
 </div>
+{#if rows.length > shown}
+  <div class="mt-4 flex items-center gap-4">
+    <Button variant="outline" onclick={() => (shown += STEP)}>Show {Math.min(STEP, rows.length - shown)} more</Button>
+    <p class="text-sm text-muted-foreground">
+      {shown.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} holdings shown
+    </p>
+  </div>
+{/if}
