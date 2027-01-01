@@ -6,7 +6,9 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from fetch_hedge_fund_allocations import TOP_FUNDS_PATH, generate_investment_allocations
+from fetch_hedge_fund_allocations import (TOP_FUNDS_PATH, generate_investment_allocations,
+                                          publish_latest_allocations)
+from filing_values import repair_values
 
 META_PATH = './sec/allocations_meta.json'
 # This many failures in a row mean the SEC is unreachable or blocking us, so asking on only makes it worse.
@@ -33,10 +35,10 @@ def update_all():
     meta = load_allocations_meta()
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
 
-    failed, in_a_row = [], 0
+    failed, in_a_row, new_reports = [], 0, set()
     for cik, info in top_funds.items():
         try:
-            latest_report = generate_investment_allocations(cik)
+            latest_report, new = generate_investment_allocations(cik)
         except Exception as e:
             print(f"{info['name']} ({cik}) failed: {type(e).__name__}: {e}")
             failed.append(cik)
@@ -46,12 +48,16 @@ def update_all():
                 break
             continue
         in_a_row = 0
+        new_reports.update(new)
         entry = meta.setdefault(cik, {})
         entry['technical_update_date'] = today
         if latest_report and entry.get('practical_update_date') != latest_report:
             entry['practical_update_date'] = latest_report
             print(f"{info['name']}: new holdings as of {latest_report}")
     save_allocations_meta(meta)
+    # Last, because only the filings of the other funds show which values cannot be right.
+    for cik in repair_values(new_reports):
+        publish_latest_allocations(cik)
     return failed
 
 

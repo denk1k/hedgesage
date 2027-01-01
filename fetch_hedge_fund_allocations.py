@@ -4,6 +4,7 @@
   sec/allocations/{cik}.csv                    latest filing of each fund, shown on the site
   sec/past_allocations/{cik}/{report}.csv      every filing, used by the backtests
   sec/cusip_conversion_table.json              CUSIP -> ticker cache
+  sec/filing_corrections.json                  filings with the wrong date or an unusable table
 '''
 import functools
 import glob
@@ -18,6 +19,8 @@ from datetime import date, timedelta
 import pandas as pd
 import requests
 
+from text_filings import check_digit, read_holdings
+
 # The SEC asks automated clients to identify themselves in the User-Agent.
 SEC_HEADERS = {'User-Agent': os.environ.get('SEC_USER_AGENT', 'denk1k no@gmail.com')}
 # The SEC blocks an address for about 10 minutes above 10 requests per second.
@@ -25,11 +28,26 @@ SEC_MIN_INTERVAL = 0.14
 # 13F values are in thousands of dollars in filings made before this date and in dollars since.
 WHOLE_DOLLARS_SINCE = '2023-01-03'
 UNMAPPED = (None, '', 'N/A', 'Error')
+# What the program of one fund printed, in thousands, for every value above 2 ** 31 dollars.
+OVERFLOW = -2_147_483
+# What normalize_cusip makes of a position without a code.
+NO_CUSIP = '0' * 9
+# Before this report, only a handful of funds filed electronically.
+FIRST_REPORT = '1998-12-31'
+# A fund that finds a mistake in its report files all of it again. That version is used if it came this soon.
+# Later ones are not: until then, everybody who copied the fund had to go by the first version.
+CORRECTED_WITHIN = timedelta(days=45)
+# An amendment that is much smaller than the report only adds holdings to it.
+WHOLE_REPORT = 0.6
+# A report of so few bytes lists next to nothing. Norges Bank and a few hedge funds file one on time and
+# the holdings up to a year later, because the SEC lets them keep those secret until then.
+EMPTY_REPORT = 10_000
 
 TOP_FUNDS_PATH = './top_funds.json'
 ALLOCATIONS_DIR = './sec/allocations'
 PAST_ALLOCATIONS_DIR = './sec/past_allocations'
 CUSIP_TABLE_PATH = './sec/cusip_conversion_table.json'
+CORRECTIONS_PATH = './sec/filing_corrections.json'
 COLUMNS = ['ticker', 'nameOfIssuer', 'cusip', 'value', 'shares', 'allocation_percent']
 
 _sec_lock = threading.Lock()
@@ -80,6 +98,17 @@ def update_fund_data(cik, new_data):
 def normalize_cusip(cusip):
     '''Filers type CUSIPs in lower case, with stray spaces, or lose the leading zeros in Excel.'''
     return re.sub(r'[^0-9A-Z*@#]', '', str(cusip or '').upper()).zfill(9)
+
+
+def complete_cusip(cusip, tickers):
+    '''What a fund that leaves out the check digit means by 003783310: Apple, 037833100.
+
+    Only if the check digit does not fit the code with the zero in front, and nobody knows that one but the other.
+    '''
+    complete = cusip[1:9] + check_digit(cusip[1:9])
+    missing = (cusip[0] == '0' and check_digit(cusip) != cusip[8] and tickers.get(cusip, 'N/A') == 'N/A'
+               and complete in tickers)
+    return complete if missing else cusip
 
 
 def clean_ticker(ticker):
@@ -174,7 +203,7 @@ def fetch_cusip_on_fmp(cusip):
 def get_cusip_tickers(cusips_to_find, retry=()):
     '''Map CUSIPs to tickers, asking OpenFIGI about new ones and about any unmapped ones in retry.'''
     table = load_cusip_ct()
-    wanted = list(dict.fromkeys(normalize_cusip(c) for c in cusips_to_find))
+    wanted = [c for c in dict.fromkeys(normalize_cusip(c) for c in cusips_to_find) if c != NO_CUSIP]
     retry = {normalize_cusip(c) for c in retry}
     ask = [c for c in wanted if c not in table or (c in retry and table[c] == 'N/A')]
     if not ask:
@@ -204,43 +233,6 @@ def refresh_tickers(cusips):
 
 # --- Parsing filings -------------------------------------------------------------------
 
-def parse_13f_text_holdings(content):
-    '''Filings from before mid-2013 are plain text with fixed-width tables.'''
-    text = content.decode('utf-8', errors='ignore')
-    all_holdings = []
-    for table in re.findall(r'<TABLE>([\s\S]*?)</TABLE>', text, re.IGNORECASE):
-        lines = table.strip().split('\n')
-        template_line_index = next((i for i, line in enumerate(lines) if line.strip().startswith('<S>')), -1)
-        if template_line_index == -1:
-            continue
-
-        template_line = lines[template_line_index]
-        col_starts = [template_line.find('<S>')] + [m.start() for m in re.finditer('<C>', template_line)]
-        if len(col_starts) < 5:
-            continue
-        shares_end = col_starts[5] if len(col_starts) > 5 else None
-
-        name_buffer = ''
-        for line in lines[template_line_index + 1:]:
-            line = line.rstrip()
-            if not line.strip() or line.strip().startswith('<S>') or line.strip().startswith('---'):
-                continue
-
-            cusip = line[col_starts[2]:col_starts[3]].strip() if len(line) > col_starts[2] else ''
-            if len(cusip) == 9 and cusip.isalnum():
-                name_of_issuer = f'{name_buffer} {line[:col_starts[1]].strip()}'.strip()
-                name_buffer = ''
-                try:
-                    value = float(line[col_starts[3]:col_starts[4]].strip().replace(',', '')) * 1000
-                    shares = int(line[col_starts[4]:shares_end].strip().replace(',', ''))
-                except ValueError:
-                    continue
-                all_holdings.append({'nameOfIssuer': name_of_issuer, 'cusip': cusip, 'value': value, 'shares': shares})
-            else:
-                name_buffer = f'{name_buffer} {line.strip()}'.strip()[-200:]
-    return pd.DataFrame(all_holdings)
-
-
 def _dollars_per_unit(holdings, filing_date):
     '''1000 for filings that report in thousands, 1 for filings that report in dollars.
 
@@ -254,12 +246,21 @@ def _dollars_per_unit(holdings, filing_date):
     return 1 if price > 3 else 1000
 
 
-def parse_13f_xml_holdings(content, filing_date):
-    '''Rows of the information table in dollars, without option positions.
+def _stocks_and_bonds(rows, filing_date):
+    '''The holdings in dollars, without option positions.
 
     A put or call is reported at the value of the shares it refers to, so counting it as
     a holding would show a fund that is betting against a stock as owning it.
     '''
+    holdings = pd.DataFrame(rows)
+    if holdings.empty:
+        return holdings
+    holdings['value'] *= _dollars_per_unit(holdings, filing_date)
+    return holdings[~holdings['isOption']].drop(columns=['isOption', 'isShares'])
+
+
+def parse_13f_xml_holdings(content):
+    '''Rows of the information table, as filed.'''
     rows = []
     for table in ET.fromstring(content).iter():
         if table.tag.rsplit('}', 1)[-1] != 'infoTable':
@@ -275,20 +276,29 @@ def parse_13f_xml_holdings(content, filing_date):
             })
         except (KeyError, ValueError):
             continue
-    holdings = pd.DataFrame(rows)
-    if holdings.empty:
-        return holdings
-    holdings['value'] *= _dollars_per_unit(holdings, filing_date)
-    return holdings[~holdings['isOption']].drop(columns=['isOption', 'isShares'])
+    return rows
+
+
+def parse_13f_text_holdings(content):
+    '''Filings from before mid-2013 are plain text, and every filer laid out the table differently.'''
+    rows = [row for row in read_holdings(content) if row['value'] and (row['shares'] or 0) >= 0]
+    prices = {row['cusip']: row['value'] / row['shares'] for row in rows if row['value'] > 0 and row['shares']}
+    for row in rows:
+        if row['value'] == OVERFLOW:
+            row['value'] = prices.get(row['cusip'], 0) * row['shares']
+    return [{'nameOfIssuer': row['nameOfIssuer'], 'cusip': row['cusip'], 'value': max(row['value'], 0),
+             'shares': row['shares'] or 0, 'isOption': row['isOption'], 'isShares': row['isShares']} for row in rows]
 
 
 def parse_13f_holdings(content, filing_date):
-    if content.lstrip().startswith(b'<'):
+    # A filing that is loaded as one text file can still have its table in XML.
+    table = re.search(rb'<((?:\w+:)?)informationTable[\s\S]*</\1informationTable>', content)
+    if table:
         try:
-            return parse_13f_xml_holdings(content, filing_date)
+            return _stocks_and_bonds(parse_13f_xml_holdings(table[0]), filing_date)
         except ET.ParseError:
             pass
-    return parse_13f_text_holdings(content)
+    return _stocks_and_bonds(parse_13f_text_holdings(content), filing_date)
 
 
 def build_allocations(holdings, tickers):
@@ -296,7 +306,7 @@ def build_allocations(holdings, tickers):
 
     Filers that manage money with others list the same security several times.
     '''
-    holdings = holdings.assign(cusip=holdings['cusip'].map(normalize_cusip))
+    holdings = holdings.assign(cusip=[complete_cusip(normalize_cusip(c), tickers) for c in holdings['cusip']])
     merged = holdings.groupby('cusip', as_index=False, sort=False).agg(
         {'nameOfIssuer': 'first', 'value': 'sum', 'shares': 'sum'})
     merged['ticker'] = merged['cusip'].map(tickers).fillna('N/A')
@@ -306,25 +316,61 @@ def build_allocations(holdings, tickers):
 
 # --- Finding and storing filings -------------------------------------------------------
 
+def _corrections():
+    '''{accession number: {'reportDate': the right one, or None to ignore the filing, 'reason': ...}}'''
+    if not os.path.exists(CORRECTIONS_PATH):
+        return {}
+    with open(CORRECTIONS_PATH, 'r') as f:
+        return json.load(f)
+
+
+def _quarter_end(report_date, filing_date):
+    '''Before 2013, some funds gave the last trading day or the day they wrote a report as its date.'''
+    day = pd.Timestamp(report_date)
+    end = min(day - pd.offsets.QuarterEnd(1), day + pd.offsets.QuarterEnd(0), key=lambda end: abs(end - day))
+    if abs(end - day) > pd.Timedelta(days=10):
+        end = pd.Timestamp(filing_date) - pd.offsets.QuarterEnd(1)
+    return end.strftime('%Y-%m-%d')
+
+
+def choose_versions(filings):
+    '''One filing per quarter, newest first: the first one with holdings, or the last complete correction of it
+    that came soon.'''
+    quarters = {}
+    for filing in sorted(filings, key=lambda f: (f['filingDate'], f['form'], f['accessionNumber'])):
+        quarters.setdefault(filing['reportDate'], []).append(filing)
+    chosen = []
+    for report, versions in sorted(quarters.items(), reverse=True):
+        largest = max(v['size'] for v in versions)
+        versions = [v for v in versions if v['size'] > EMPTY_REPORT or v['size'] > largest / 5]
+        first = versions[0]
+        deadline = (date.fromisoformat(first['filingDate']) + CORRECTED_WITHIN).isoformat()
+        chosen.append([v for v in versions if v['filingDate'] <= deadline
+                       and v['size'] >= WHOLE_REPORT * first['size']][-1])
+    return chosen
+
+
 def list_13f_filings(cik, since=''):
-    '''13F-HR filings of a fund, newest report first. A report that was filed twice appears once.'''
+    '''The 13F filing to use for each quarter, newest first.'''
     base = 'https://data.sec.gov/submissions/'
     data = sec_get(f'{base}CIK{cik.zfill(10)}.json').json()
     blocks = [data['filings']['recent']]
     # "recent" stops at 1,000 filings, which for a large bank can be a few weeks.
     blocks += [sec_get(base + f['name']).json() for f in data['filings'].get('files', [])
                if f.get('filingTo', '9999') >= since]
-    filings = {}
+    corrections = _corrections()
+    filings = []
     for block in blocks:
         for i, form in enumerate(block['form']):
-            if form != '13F-HR' or not block['reportDate'][i]:
+            if form not in ('13F-HR', '13F-HR/A') or not block['reportDate'][i]:
                 continue
-            filing = {'reportDate': block['reportDate'][i], 'filingDate': block['filingDate'][i],
+            filing = {'form': form, 'filingDate': block['filingDate'][i], 'size': block['size'][i],
                       'accessionNumber': block['accessionNumber'][i]}
-            known = filings.get(filing['reportDate'])
-            if not known or filing['filingDate'] > known['filingDate']:
-                filings[filing['reportDate']] = filing
-    return [filings[report] for report in sorted(filings, reverse=True)]
+            report = _quarter_end(block['reportDate'][i], filing['filingDate'])
+            report = corrections.get(filing['accessionNumber'], {'reportDate': report})['reportDate']
+            if report and report >= FIRST_REPORT:
+                filings.append({'reportDate': report, **filing})
+    return choose_versions(filings)
 
 
 def download_holdings(cik, filing):
@@ -359,7 +405,8 @@ def store_filing(cik, filing, map_new_cusips=True):
         tickers = get_cusip_tickers(holdings['cusip'].unique(), retry=large)
     else:
         tickers = load_cusip_ct()
-    allocations = build_allocations(holdings, tickers).assign(**filing)
+    allocations = build_allocations(holdings, tickers).assign(
+        **{key: filing[key] for key in ('filingDate', 'reportDate', 'accessionNumber')})
     path = past_allocation_path(cik, filing['reportDate'])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     # In one step, because a file that was only half written would count as stored from then on.
@@ -368,8 +415,14 @@ def store_filing(cik, filing, map_new_cusips=True):
     return True
 
 
+def _stored_accession(cik, report_date):
+    first_row = pd.read_csv(past_allocation_path(cik, report_date), nrows=1)
+    return first_row['accessionNumber'].iloc[0] if len(first_row) else ''
+
+
 def fetch_new_filings(cik, map_new_cusips=True):
-    '''Store every report newer than the newest one on disk, however many quarters that is.'''
+    '''Store every report newer than the newest one on disk, however many quarters that is. The newest one is
+    stored again if the fund has corrected it, and so is one without holdings if the fund publishes them later.'''
     stored = stored_reports(cik)
     newest = stored[-1] if stored else ''
     recently = (date.today() - timedelta(days=200)).isoformat()
@@ -379,8 +432,10 @@ def fetch_new_filings(cik, map_new_cusips=True):
             return []  # nothing but old filings that could not be read, so do not try them again every day
         filings = list_13f_filings(cik)  # a fund that was just added: load its whole history
         update_fund_data(cik, {'earliest_filing_date': filings[-1]['reportDate']})
-    return [f['reportDate'] for f in reversed(filings)
-            if f['reportDate'] > newest and store_filing(cik, f, map_new_cusips)]
+    unfinished = {newest} | {r for r in stored[-8:] if os.path.getsize(past_allocation_path(cik, r)) < 300}
+    new = [f for f in reversed(filings) if f['reportDate'] > newest or (
+        f['reportDate'] in unfinished and f['accessionNumber'] != _stored_accession(cik, f['reportDate']))]
+    return [f['reportDate'] for f in new if store_filing(cik, f, map_new_cusips)]
 
 
 def fetch_all_past_allocations(cik):
@@ -412,10 +467,10 @@ def publish_latest_allocations(cik):
 
 
 def generate_investment_allocations(cik):
-    '''Fetch whatever a fund has filed since the last run. Returns the date of its newest report.'''
+    '''Fetch whatever a fund has filed since the last run. Returns the dates of its newest report and of the new ones.'''
     cik = cik.zfill(10)
-    fetch_new_filings(cik)
-    return publish_latest_allocations(cik)
+    new = fetch_new_filings(cik)
+    return publish_latest_allocations(cik), new
 
 
 if __name__ == '__main__':

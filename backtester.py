@@ -23,8 +23,8 @@ INITIAL_INVESTMENT = 1_000_000
 # 13Fs are quarterly and due within 45 days. A fund that has been silent for longer than
 # this has nothing left to copy, so its simulated portfolio is closed.
 MAX_FILING_AGE = pd.Timedelta(days=200)
-# After a longer hole between two reports, the backtest starts over. Some funds did not file for years, and
-# many filings from before mid-2013 cannot be read, so nobody knows what the fund held in between.
+# After a longer hole between two reports, the backtest starts over. Some funds did not file for years, and a
+# few filings from before mid-2013 cannot be read, so nobody knows what the fund held in between.
 MAX_HOLE = pd.Timedelta(days=400)
 # The smallest holdings that together make up the last 1% of a portfolio are left in cash.
 # That avoids downloading thousands of prices that cannot move the result.

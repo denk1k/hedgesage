@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -59,19 +60,83 @@ class FilingTests(QuietTest):
                 holdings = filings.parse_13f_holdings(info_table(('037833100', value, 100)), filed)
                 self.assertEqual(holdings['value'].tolist(), [15000])
 
+    def test_a_value_that_was_too_large_for_the_program_of_the_fund(self):
+        rows = filings.parse_13f_holdings(b'''
+GENERAL ELEC CO                COMMON STOCK     369604103  1412663 26654020 SH       DEFINED             5619794  9921523 11112703
+GENERAL ELEC CO                COMMON STOCK     369604103 -2147483 56912681 SH       OTHER              15169420 33821344  7921917
+GENERAL GROWTH PPTYS INC COM   COMMON STOCK     370021107      899    28325 SH       DEFINED                 400        0    27925
+GENERAL MLS INC 1 COM & 1      COMMON STOCK     370334104    11475   299996 SH       DEFINED              103336    88282   108378
+''', '2000-08-14')
+        self.assertEqual(rows['shares'].tolist(), [26_654_020, 56_912_681, 28_325, 299_996])
+        self.assertEqual((rows['value'] / rows['shares']).round().tolist(), [53, 53, 32, 38])
+
     def test_cusips_and_tickers_are_normalized(self):
         self.assertEqual(filings.normalize_cusip(' 37833100 '), '037833100')
         self.assertEqual(filings.normalize_cusip('g0176j109'), 'G0176J109')
+        known = {'037833100': 'AAPL', '92857W209': 'N/A', '003783310': 'N/A', '758111090': 'N/A'}
+        self.assertEqual(filings.complete_cusip('003783310', known), '037833100')
+        self.assertEqual(filings.complete_cusip('092857W20', known), '92857W209')
+        for right in ('037833950', '075811109', '037833100'):  # a put on Apple, Beckman Coulter, Apple
+            self.assertEqual(filings.complete_cusip(right, known), right)
         self.assertEqual(filings.clean_ticker('XLNXEUR'), 'XLNX')
         self.assertEqual(filings.clean_ticker(None), 'N/A')
 
     def test_every_missing_quarter_is_fetched(self):
         reports = ['2026-09-30', '2026-06-30', '2026-03-31', '2025-12-31']
         os.makedirs('sec/past_allocations/0000000001')
-        open('sec/past_allocations/0000000001/2025-12-31.csv', 'w').close()
-        with patch.object(filings, 'list_13f_filings', return_value=[{'reportDate': r} for r in reports]), \
+        with open('sec/past_allocations/0000000001/2025-12-31.csv', 'w') as f:
+            f.write('cusip,accessionNumber\n037833100,A\n')
+        for accession, expected in (('A', reports[2::-1]), ('corrected', reports[::-1])):
+            with patch.object(filings, 'list_13f_filings',
+                              return_value=[{'reportDate': r, 'accessionNumber': accession} for r in reports]), \
+                    patch.object(filings, 'store_filing', return_value=True):
+                self.assertEqual(filings.fetch_new_filings('1'), expected)
+
+    def test_a_correction_replaces_the_report_if_it_is_complete_and_came_soon(self):
+        def versions(*rows):
+            keys = ('form', 'filingDate', 'size', 'accessionNumber')
+            return [{'reportDate': '2026-06-30', **dict(zip(keys, row))} for row in rows]
+        original = ('13F-HR', '2026-08-10', 1000, 'original')
+        for later, used in ((('13F-HR/A', '2026-08-10', 990, 'same day'), 'same day'),
+                            (('13F-HR/A', '2026-09-20', 1100, 'weeks later'), 'weeks later'),
+                            (('13F-HR/A', '2026-09-20', 300, 'only adds holdings'), 'original'),
+                            (('13F-HR/A', '2027-02-20', 1000, 'months later'), 'original'),
+                            (('13F-HR', '2027-05-14', 1100, 'a later report with the wrong date'), 'original')):
+            with self.subTest(later=later):
+                self.assertEqual([f['accessionNumber'] for f in filings.choose_versions(versions(later, original))], [used])
+        self.assertEqual(filings.choose_versions(versions(later))[0]['accessionNumber'], later[3])
+        # The holdings were kept secret for a year.
+        secret = ('13F-HR', '2026-08-10', 4000, 'empty')
+        later = ('13F-HR/A', '2027-08-10', 900_000, 'complete')
+        for more, used in (([], 'complete'), ([('13F-HR/A', '2027-08-20', 890_000, 'corrected')], 'corrected'),
+                           ([('13F-HR/A', '2026-08-11', 4100, 'empty again')], 'complete')):
+            with self.subTest(more=more):
+                self.assertEqual([f['accessionNumber'] for f in filings.choose_versions(versions(secret, later, *more))],
+                                 [used])
+
+    def test_a_report_without_holdings_is_replaced_when_they_are_published(self):
+        os.makedirs('sec/past_allocations/0000000001')
+        for report, accession, name in (('2026-09-30', 'a', 'A' * 300), ('2026-06-30', 'empty', 'NONE'), ('2026-03-31', 'b', 'B' * 300)):
+            with open(f'sec/past_allocations/0000000001/{report}.csv', 'w') as f:
+                f.write(f'nameOfIssuer,value,accessionNumber\n{name},0,{accession}\n')
+        found = [{'reportDate': r, 'accessionNumber': a}
+                 for r, a in (('2026-09-30', 'a'), ('2026-06-30', 'complete'), ('2026-03-31', 'not the original'))]
+        with patch.object(filings, 'list_13f_filings', return_value=found), \
                 patch.object(filings, 'store_filing', return_value=True):
-            self.assertEqual(filings.fetch_new_filings('1'), ['2026-03-31', '2026-06-30', '2026-09-30'])
+            self.assertEqual(filings.fetch_new_filings('1'), ['2026-06-30'])
+
+    def test_dates_are_quarter_ends_and_known_mistakes_are_corrected(self):
+        recent = {'form': ['13F-HR', '13F-HR', '13F-HR', '13F-NT', '13F-HR'], 'size': [1] * 5,
+                  'accessionNumber': ['a', 'b', 'c', 'd', 'e'],
+                  'reportDate': ['2010-08-12', '2007-09-28', '2003-03-31', '2009-12-31', '2005-03-31'],
+                  'filingDate': ['2010-08-12', '2010-05-03', '2004-05-10', '2010-02-01', '2005-05-10']}
+        os.makedirs('sec')
+        with open('sec/filing_corrections.json', 'w') as f:
+            json.dump({'c': {'reportDate': '2004-03-31'}, 'e': {'reportDate': None}}, f)
+        with patch.object(filings, 'sec_get') as get:
+            get.return_value.json.return_value = {'filings': {'recent': recent}}
+            self.assertEqual([(f['accessionNumber'], f['reportDate']) for f in filings.list_13f_filings('1')],
+                             [('a', '2010-06-30'), ('b', '2007-09-30'), ('c', '2004-03-31')])
 
     def test_a_new_fund_gets_its_whole_history_and_the_date_it_starts(self):
         reports = [str(date.today() - timedelta(days=age)) for age in (90, 180)]
@@ -94,10 +159,15 @@ class FilingTests(QuietTest):
         def update(cik):
             if cik == 'a':
                 raise ValueError('broken filing')
-            return '2026-09-30'
-        with patch.object(daily, 'generate_investment_allocations', side_effect=update):
+            return '2026-09-30', ['2026-09-30']
+        with patch.object(daily, 'generate_investment_allocations', side_effect=update), \
+                patch.object(daily, 'repair_values', return_value={'b'}) as repair, \
+                patch.object(daily, 'publish_latest_allocations') as publish:
             self.assertEqual(daily.update_all(), ['a'])
         self.assertEqual(sorted(daily.load_allocations_meta()), ['b', 'c'])
+        # What was fetched is compared with the other funds, and a repaired portfolio is published again.
+        repair.assert_called_once_with({'2026-09-30'})
+        publish.assert_called_once_with('b')
 
 
 class ScenarioTests(unittest.TestCase):
@@ -149,7 +219,7 @@ class FundTests(QuietTest):
     def file(self, cik, report, filed, rows):
         os.makedirs(f'sec/past_allocations/{cik}', exist_ok=True)
         price = self.closes[:report].iloc[-1]
-        pd.DataFrame([{'ticker': t, 'cusip': f'00000000{t}', 'allocation_percent': w, 'value': w * 1e6,
+        pd.DataFrame([{'ticker': t, 'cusip': f'A0000000{t}', 'allocation_percent': w, 'value': w * 1e6,
                        'shares': w * 1e6 / price[t], 'filingDate': f'{filed:%Y-%m-%d}'} for t, w in rows]
                      ).to_csv(f'sec/past_allocations/{cik}/{report:%Y-%m-%d}.csv', index=False)
 
@@ -215,10 +285,10 @@ class FundTests(QuietTest):
         self.backtest(self.fund)
         backtester.read_series(self.fund)[:'2024-05-01'].to_csv(backtester.series_path(self.fund), index_label='date')
         self.closes = self.closes.rename(columns={'B': 'NEW'})
-        with patch.object(filings, '_ask_openfigi', return_value={'00000000B': 'NEW'}) as ask:
+        with patch.object(filings, '_ask_openfigi', return_value={'A0000000B': 'NEW'}) as ask:
             self.run_incremental()
-        self.assertEqual(ask.call_args.args[0], ['00000000B'])
-        self.assertEqual(filings.load_cusip_ct(), {'00000000B': 'NEW'})
+        self.assertEqual(ask.call_args.args[0], ['A0000000B'])
+        self.assertEqual(filings.load_cusip_ct(), {'A0000000B': 'NEW'})
 
     def test_a_fund_that_cannot_be_continued_gets_its_whole_history(self):
         os.remove('data/historical/B.csv')  # so its prices come from the filings, the oldest ones included
@@ -272,13 +342,14 @@ class FundTests(QuietTest):
 class FilingPriceTests(QuietTest):
     def prices(self, *funds):
         '''Quarter-end prices of one security from (price, shares) per quarter for each fund.'''
+        shutil.rmtree('sec/past_allocations', ignore_errors=True)
         for n, quarters in enumerate(funds):
             os.makedirs(f'sec/past_allocations/{n}')
             for report, (price, shares) in zip(pd.date_range('2020-03-31', periods=9, freq='QE'), quarters):
-                pd.DataFrame({'cusip': ['00000000A'], 'value': [price * shares], 'shares': [shares],
+                pd.DataFrame({'cusip': ['A0000000A'], 'value': [price * shares], 'shares': [shares],
                               'filingDate': [f'{report:%Y-%m-%d}']}).to_csv(
                     f'sec/past_allocations/{n}/{report:%Y-%m-%d}.csv', index=False)
-        return filing_prices.quarter_end_prices().round(6).tolist()
+        return filing_prices.quarter_end_prices().round(3).tolist()
 
     def test_splits_are_adjusted_and_ordinary_trades_are_not(self):
         steady, trader = [(100, 5000), (110, 5000), (55, 10000)], [(100, 9000), (110, 18000), (55, 27000)]
@@ -287,11 +358,49 @@ class FilingPriceTests(QuietTest):
     def test_a_crash_is_not_a_split(self):
         self.assertEqual(self.prices([(100, 5000), (50, 5000)], [(100, 9000), (50, 9000)]), [100, 50])
 
+    def test_a_split_in_a_quarter_with_a_large_rise_is_found(self):
+        funds = [[(100, 5000 + 400 * n), (75, 2 * (5000 + 400 * n) + 300 * n)] for n in range(8)]
+        self.assertEqual(self.prices(*funds), [100, 150])
+
+    def test_funds_that_buy_while_the_price_falls_are_not_a_split(self):
+        funds = [[(100, 5000), (72, 5000 + 400 * n)] for n in range(1, 12)]
+        self.assertEqual(self.prices(*funds), [100, 72])
+
+    def test_prices_under_a_code_that_has_ended_are_ignored(self):
+        def prices_if_one_of_six_goes_on(*later):
+            one = [(100, 30_000), (110, 30_000), *later]
+            return self.prices(*[[(100, 5000), (110, 5000)]] * 5, one)
+        self.assertEqual(prices_if_one_of_six_goes_on((110, 0), (130, 30_000)), [100, 110])
+        self.assertEqual(prices_if_one_of_six_goes_on((440, 30_000), (450, 30_000)), [100, 110])
+        self.assertEqual(prices_if_one_of_six_goes_on((150, 30_000)), [100, 110, 150])  # the price of a takeover
+        self.assertEqual(prices_if_one_of_six_goes_on((11, 30_000), (2, 30_000)), [100, 110, 11, 2])  # bankrupt
+
     def test_a_mistake_in_one_quarter_is_smoothed(self):
         self.assertEqual(self.prices([(100, 5000), (900, 6000), (100, 7000)]), [100, 100, 100])
 
     def test_a_change_of_unit_is_not_a_change_in_price(self):
         self.assertEqual(self.prices([(100, 5000), (110_000, 5000), (120, 5000)]), [100, 110, 120])
+
+    def test_tickers_with_the_wrong_prices_are_found(self):
+        wave, other = 50 + 20 * np.sin(np.arange(24)), 30 + 20 * np.cos(3 * np.arange(24))
+        growth = 1.1 ** np.arange(24)
+        cases = {'FAILED000': (wave[:8], other[:8], True),  # the ticker belongs to another company today
+                 'LISTED000': (wave, wave * 1.01 ** np.arange(24), False),
+                 'MIXED_UP0': (wave, other, True),
+                 'NEWLY_L00': (wave[16:], other[16:], False),  # nobody else can have the ticker yet
+                 'PAYS_LONG': (wave, wave * growth, True),
+                 'PAYS_MUCH': (wave[:8], (wave * growth)[:8], False),  # a few funds do
+                 'RISES_LES': (wave[:8], (wave / growth)[:8], True),
+                 'TOO_SHORT': (wave[:3], other[:3], False)}
+        ends = pd.date_range('2001-03-31', periods=24, freq='QE', tz='UTC')
+        days = ends - pd.Timedelta(days=2)  # the last trading day before
+        filed, closes = {}, {}
+        for cusip, (own, yahoo, _) in cases.items():
+            when = slice(-len(own), None) if cusip == 'NEWLY_L00' else slice(len(own))
+            filed[cusip], closes['T' + cusip] = pd.Series(own, ends[when]), pd.Series(yahoo, days[when])
+        filed = pd.concat(filed, names=['cusip', 'report'])
+        found = filing_prices.unusable_tickers(filed, pd.DataFrame(closes), {cusip: 'T' + cusip for cusip in cases})
+        self.assertEqual(found, [cusip for cusip, (_, _, wrong) in cases.items() if wrong])
 
     def test_the_path_between_two_quarter_ends_follows_the_market(self):
         market = pd.Series([10., 12, 11, 12, 13, 14], index=pd.date_range('2020-03-30', periods=6, tz='UTC'))

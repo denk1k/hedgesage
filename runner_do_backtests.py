@@ -16,8 +16,8 @@ from backtester import (BACKTESTS_DIR, backtest_hedge_fund, load_prices, read_fi
                         tickers_in)
 from data_downloader import download_price_history
 from fetch_hedge_fund_allocations import (TOP_FUNDS_PATH, fetch_all_past_allocations, load_cusip_ct,
-                                          stored_reports)
-from filing_prices import quarter_end_prices
+                                          save_cusip_ct, stored_reports)
+from filing_prices import quarter_end_prices, unusable_tickers
 from runner_do_point_in_time_backtests import main as build_walk_forward
 
 _table = _quarterly = _prices = None  # the same for every fund
@@ -72,7 +72,13 @@ def run_all_backtests(charts=False):
     download_price_history(tickers)
 
     print('Step 2/3: backtests')
-    results = _in_parallel(_backtest, ciks, 'backtested', table, quarter_end_prices(), load_prices(tickers))
+    quarterly, prices = quarter_end_prices(), load_prices(tickers)
+    wrong = unusable_tickers(quarterly, prices.daily, table)
+    if wrong:
+        print(f'  {len(wrong)} CUSIPs have a ticker for which Yahoo has the wrong prices')
+        table.update(dict.fromkeys(wrong, 'N/A'))
+        save_cusip_ct(table)
+    results = _in_parallel(_backtest, ciks, 'backtested', table, quarterly, prices)
     results = {cik: result for cik, result in results.items() if result}
     with open(TOP_FUNDS_PATH) as f:
         top_funds = json.load(f)

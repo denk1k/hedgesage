@@ -1,0 +1,252 @@
+'''
+Repairs values in the stored filings that cannot be right.
+
+Funds make typing mistakes: a digit too many, or one value in dollars in a table in thousands. That
+position then looks 10 or 1,000 times as large as it is, which is enough to make it most of the
+portfolio. A few funds also filed the values in the place of the numbers of shares. The other funds
+that hold the same securities show what they cost at the end of the quarter.
+
+A value that does not fit the number of shares can still be right. Some funds file a holding under the
+code of another security, or with the number of shares before a split, or they do not give the face
+value of their bonds. So a value is only replaced if nothing but a mistake explains it.
+'''
+import concurrent.futures
+import glob
+import os
+
+import numpy as np
+import pandas as pd
+
+from fetch_hedge_fund_allocations import (NO_CUSIP, PAST_ALLOCATIONS_DIR, normalize_cusip, past_allocation_path,
+                                          stored_reports)
+
+# A price counts as known if this many funds, and more than half of them, report about the same one.
+MIN_FUNDS = 2
+# A value is wrong if it is this many times more or less than the number of shares is worth.
+TOLERANCE = np.log(5)
+# Two numbers are about the same if they differ by less than a quarter.
+SAME = np.log(1.25)
+# A digit too many makes a value exactly 10 times as high. The funds do not agree that well on the prices of bonds.
+EXACT, EXACT_BOND = 0.03, 0.08
+# Hardly any share costs more than 1,000 dollars. Above that, 3 times the price of the other funds is a mistake.
+EXPENSIVE, TOO_EXPENSIVE = np.log(1000), np.log(3)
+# The class A share of Berkshire Hathaway does cost more, and funds mix up the codes of the classes.
+BERKSHIRE = ('084670', '084990175')
+# Mistakes that move less than this share of the portfolio stay as they were filed.
+MIN_EFFECT = 0.01
+A_QUARTER_AGO = pd.Timedelta(days=200)
+# These numbers are not the number of shares: a tenth of it (RBS, when it took Citizens Financial public), the face
+# value of preferred shares (Invesco), shares traded in Tokyo at 1,000 times the price, a hundredth of the face value.
+RIGHT_VALUES = {('0000844150', '174610105'), ('0000914208', 'N31738110'), ('0001283718', '606822104'),
+                ('0001167212', '549463AK3')}
+
+
+def _read(path):
+    '''Value and number of shares per CUSIP, as stored.'''
+    rows = pd.read_csv(path, usecols=['cusip', 'value', 'shares'], dtype={'cusip': str})
+    rows['cusip'] = [normalize_cusip(c) for c in rows['cusip']]
+    return rows[rows['cusip'] != NO_CUSIP].groupby('cusip').sum()
+
+
+def _bonds(rows):
+    '''Is a security a bond? Then the code has a letter in its last part, and the "shares" are its face value.'''
+    return rows.index.str[6:8].str.contains('[A-Z]')
+
+
+def _prices(rows):
+    '''Price per CUSIP in dollars, whatever unit the filing is stored in.'''
+    price = (rows['value'] / rows['shares'])[(rows['value'] > 0) & (rows['shares'] > 0)]
+    # A bond costs about 1 dollar per dollar of its face value, a share about 30. The upper quartile is
+    # not misled by funds that hold many warrants for a few cents.
+    typical = price.where(~_bonds(price), price * 30).quantile(0.75)
+    return price * (0.001 if typical > 1000 else 1000 if typical < 1 else 1)
+
+
+def _known_prices(filings):
+    '''Price per CUSIP in dollars, for the securities on whose price the funds agree.'''
+    prices = pd.concat([_prices(rows) for rows in filings])
+    # Nobody pays 10 dollars for a bond with a face value of 1 dollar: then the value or the number is something else.
+    prices = prices[~_bonds(prices) | prices.between(0.02, 10)]
+    price = prices.groupby(level=0).median()
+    agree = (np.log(prices / price.reindex(prices.index)).abs() < SAME).groupby(level=0)
+    return price[(agree.sum() >= MIN_FUNDS) & (agree.mean() > 0.5)]
+
+
+def _most_common(numbers):
+    '''The middle of the largest group of numbers that are all the same but for SAME.'''
+    numbers = np.sort(numbers)
+    size = np.searchsorted(numbers, numbers + 2 * SAME, side='right') - np.arange(len(numbers))
+    start = size.argmax()
+    return np.median(numbers[start:start + size[start]])
+
+
+def _unit(error):
+    '''How much the values of a whole filing differ from dollars, and the part of the prices that then fit.'''
+    known = error[np.isfinite(error)]
+    if len(known) < 3:
+        return 0, 0
+    unit = _most_common(known)
+    return unit, ((known - unit).abs() < SAME).mean()
+
+
+def _swapped(rows, prices):
+    '''The filing with value and number of shares swapped if only then the prices fit, or None.'''
+    with np.errstate(divide='ignore', invalid='ignore'):
+        price, known = np.log(rows['value'] / rows['shares']), np.log(prices.reindex(rows.index))
+    unit, fits = _unit(-price - known)
+    if fits < 0.8 or _unit(price - known)[1] > 0.5 or np.isfinite(price - known).sum() < 5:
+        return None
+    return pd.DataFrame({'value': rows['shares'], 'shares': rows['value'] * np.exp(unit)})
+
+
+def _zeros(error, tolerance):
+    '''How many zeros does a number have too many or too few? 0 if it is not 10, 100, 1,000... times the right one.'''
+    zeros = (error / np.log(10)).round()
+    return zeros.where((error - zeros * np.log(10)).abs() < tolerance, 0)
+
+
+def _zeros_too_many(rows, bonds, filed, error, number_fits):
+    '''How many zeros does the value of each bond have too many?
+
+    Many funds multiply the face value by the price in percent, so that the value is 100 times too high.
+    Others give the face value in hundreds or thousands, and then the value is right. A face value in
+    dollars is nearly always a multiple of 1,000, and its value then looks far too large.
+    filed, error: logarithms of the price in dollars, and of how many times the known price that is.
+    number_fits: 1 or -1 if the fund held about this number before, or a number that goes with this value.
+    '''
+    values, others, face_values = rows['value'], rows['value'][~bonds], rows['shares'] % 1000 == 0
+    tolerance = np.where(face_values, SAME, EXACT_BOND)
+    zeros, right = _zeros(error, tolerance), error.abs() < tolerance
+    remove, half = pd.Series(0, rows.index), error.notna().sum() / 2
+    if (error.notna() & ~right & (zeros == 0)).sum() > half:  # the numbers are not face values at all
+        return remove
+    for n in (1, 2, 4, 5):  # 1,000 times is always the face value in thousands
+        group = zeros == n
+        if number_fits[group].sum() < 0:
+            continue
+        too_large = values[group].median() > 1.7 * 10 ** (n / 2) * others.median()
+        if face_values[group].mean() > 0.9 or too_large or right.sum() > half:
+            remove[group] = n
+            if group.sum() > right.sum():  # then it is how this fund values all its bonds
+                remove[bonds & (filed > np.log(10 ** (n / 2)))] = n
+        else:
+            remove[group & (values > 2 * others.max())] = n
+    return remove
+
+
+def repaired_values(rows, prices, earlier=None, prices_then=None):
+    '''The values of a filing, with the ones replaced that cannot be right.
+
+    rows, earlier: value and number of shares per CUSIP in this filing and in the one before.
+    prices, prices_then: price per CUSIP according to the other funds, now and at the date of the one before.
+    '''
+    values, shares = rows['value'].astype(float), rows['shares'].where(rows['shares'] > 0).astype(float)
+    bonds, nothing = _bonds(rows), pd.Series(np.nan, rows.index)
+    held = own = then = nothing
+    if earlier is not None:
+        held = earlier['shares'].where(earlier['shares'] > 0).reindex(rows.index).astype(float)
+        own = _prices(earlier).reindex(rows.index)
+        then = nothing if prices_then is None else prices_then.reindex(rows.index)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        filed, price, own, then = (np.log(p) for p in (values / shares, prices.reindex(rows.index), own, then))
+        # The prices of the shares show in which unit the fund files.
+        error = filed - price
+        unit, fits = _unit(error[~bonds] if np.isfinite(error[~bonds]).sum() >= 3 else error)
+        # If most prices are wrong, the numbers of shares are, and the values are all there is.
+        if fits < 0.7:
+            return values
+        filed -= unit
+        # What only this fund holds should cost about as much as it did in its last filing.
+        alone, price = price.isna(), price.fillna(own)
+        error, error_then = filed - price, (own - then).fillna(own - price)
+        zeros = _zeros(error, np.where(alone, SAME, EXACT))
+
+        # Was the number of shares about the same before? Or would it be, if the value is right?
+        from_shares, from_value = (np.log(number / held).abs() for number in (shares, shares * np.exp(error)))
+        was_right, unchanged = error_then.abs() < TOLERANCE / 2, (filed - own).abs() < TOLERANCE / 2
+        steady = was_right & ~unchanged & (from_shares < SAME) & ~alone
+        # Only the other funds have a new price: a split, and this fund gives the old number and price.
+        split = was_right & unchanged & ~(np.log(shares / held) > TOLERANCE / 2)
+        # A price that was wrong before by any other factor is the right price of another security.
+        typing_mistake = (zeros > 0) & ~split & (own.isna() | was_right | (_zeros(error_then, EXACT) > 0))
+        # If a fund leaves out the number of shares, the price is too high as well, but the position is not.
+        known_number = values * np.exp(-error / 2) > values.median()
+        too_expensive = (filed > EXPENSIVE) & (error > TOO_EXPENSIVE) & ~split & ~alone & known_number
+        mistake = (typing_mistake | too_expensive) & ~rows.index.str.startswith(BERKSHIRE)
+        too_high = ~bonds & (mistake | steady & (error > TOLERANCE)) & ~(from_value < from_shares)
+        # A value that is too low does little harm, and it may be the number of shares that is wrong.
+        too_low = (error < -TOLERANCE) & (_zeros(error, SAME) < 0) & steady | (values == 0) & held.notna()
+        number_fits = np.sign(from_value - from_shares).where(was_right, 0)
+        values = values / 10.0 ** _zeros_too_many(rows, bonds, filed, error.where(bonds & ~alone), number_fits)
+        return values.mask(too_high | too_low, shares * np.exp(price + unit)).fillna(rows['value'])
+
+
+def _write(stored, path):
+    stored['allocation_percent'] = stored['value'] / stored['value'].sum() * 100
+    stored = stored.sort_values('allocation_percent', ascending=False, kind='stable')
+    stored.to_csv(path + '.tmp', index=False)
+    os.replace(path + '.tmp', path)
+
+
+def _repair(job):
+    '''Corrects one stored filing. Returns a line about its largest mistake, or None.'''
+    path, earlier, rows, prices, prices_then = job
+    if rows['value'].sum() <= 0:
+        return None
+    swapped = _swapped(rows, prices)
+    if swapped is not None:
+        stored = pd.read_csv(path, dtype={'cusip': str, 'ticker': str}, keep_default_na=False)
+        per_value = swapped['shares'].sum() / rows['value'].sum()
+        stored['value'], stored['shares'] = stored['shares'], stored['value'] * per_value
+        _write(stored, path)
+        rows = swapped
+    values = repaired_values(rows, prices, _read(earlier) if earlier else None, prices_then)
+    for cik, cusip in RIGHT_VALUES:
+        if cik in path and cusip in rows.index:
+            values[cusip] = rows['value'][cusip]
+    effect = (values / values.sum() - rows['value'] / rows['value'].sum()).abs()
+    if effect.sum() / 2 < MIN_EFFECT:
+        return None if swapped is None else 'the whole filing: value and number of shares were swapped'
+    stored = pd.read_csv(path, dtype={'cusip': str, 'ticker': str}, keep_default_na=False)
+    cusip = stored['cusip'].map(normalize_cusip)
+    factor = cusip.map(values / rows['value'].where(rows['value'] > 0))
+    missing = factor.isna() & ~cusip.duplicated()  # the value was zero
+    stored['value'] = (stored['value'] * factor).where(factor.notna(), cusip.map(values).where(missing)).fillna(0)
+    worst = (values - rows['value']).abs().idxmax()
+    line = (f"{stored['nameOfIssuer'][cusip == worst].iloc[0]} ({worst}) "
+            f"from {rows['value'][worst]:,.0f} to {values[worst]:,.0f}")
+    _write(stored, path)
+    return line
+
+
+def _filings(report, pool):
+    '''The stored filings of all funds for one quarter, and the prices according to them.'''
+    paths = sorted(glob.glob(os.path.join(PAST_ALLOCATIONS_DIR, '*', f'{report}.csv')))
+    filings = list(pool.map(_read, paths, chunksize=8))
+    return paths, filings, _known_prices(filings) if filings else pd.Series(dtype=float)
+
+
+def repair_quarter(report, pool):
+    '''Corrects the stored filings of all funds for one quarter. Returns {cik: its largest mistake}.'''
+    last_quarter = (pd.Timestamp(report) - pd.offsets.QuarterEnd()).strftime('%Y-%m-%d')
+    prices_then = _filings(last_quarter, pool)[2]
+    paths, filings, prices = _filings(report, pool)
+    jobs = {}
+    for path, rows in zip(paths, filings):
+        cik = os.path.basename(os.path.dirname(path))
+        before = ([None] + [r for r in stored_reports(cik) if r < report])[-1]
+        recent = before and pd.Timestamp(report) - pd.Timestamp(before) < A_QUARTER_AGO
+        jobs[cik] = (path, past_allocation_path(cik, before) if recent else None, rows, prices.reindex(rows.index),
+                     prices_then.reindex(rows.index) if before == last_quarter else None)
+    return {cik: line for cik, line in zip(jobs, pool.map(_repair, jobs.values(), chunksize=8)) if line}
+
+
+def repair_values(reports):
+    '''Corrects the stored filings of some quarters. Returns the CIKs of the funds that had mistakes.'''
+    changed = set()
+    with concurrent.futures.ProcessPoolExecutor() as pool:
+        for report in sorted(reports):
+            for cik, line in repair_quarter(report, pool).items():
+                print(f'{cik} {report}: corrected {line}')
+                changed.add(cik)
+    return changed
