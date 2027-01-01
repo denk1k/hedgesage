@@ -1,1 +1,1 @@
-{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001363391",{"name":3},"J.P. MORGAN INVESTMENT MANAGEMENT INC.",{"technical_update_date":5},"2026-12-31"],"uses":{"params":["cusip"]}}]}
+{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001363391",{"name":3},"J.P. MORGAN INVESTMENT MANAGEMENT INC.",{"technical_update_date":5},"2027-01-01"],"uses":{"params":["cusip"]}}]}

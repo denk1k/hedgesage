@@ -1,1 +1,1 @@
-{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001569605",{"name":3},"TOWER RESEARCH CAPITAL INVESTMENTS LLC",{"technical_update_date":5},"2026-12-31"],"uses":{"params":["cusip"]}}]}
+{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001569605",{"name":3},"TOWER RESEARCH CAPITAL INVESTMENTS LLC",{"technical_update_date":5},"2027-01-01"],"uses":{"params":["cusip"]}}]}
