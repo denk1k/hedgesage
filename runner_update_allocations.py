@@ -38,7 +38,8 @@ def update_all():
     failed, in_a_row, new_reports = [], 0, set()
     for cik, info in top_funds.items():
         try:
-            latest_report, new = generate_investment_allocations(cik)
+            last_check = meta.get(cik, {}).get('technical_update_date', '')
+            latest_report, new = generate_investment_allocations(cik, last_check)
         except Exception as e:
             print(f"{info['name']} ({cik}) failed: {type(e).__name__}: {e}")
             failed.append(cik)

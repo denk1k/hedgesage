@@ -3,8 +3,9 @@ Repairs values in the stored filings that cannot be right.
 
 Funds make typing mistakes: a digit too many, or one value in dollars in a table in thousands. That
 position then looks 10 or 1,000 times as large as it is, which is enough to make it most of the
-portfolio. A few funds also filed the values in the place of the numbers of shares. The other funds
-that hold the same securities show what they cost at the end of the quarter.
+portfolio. Other values lost their first digit. A few funds also filed the values in the place of the
+numbers of shares. The other funds that hold the same securities show what they cost at the end of
+the quarter.
 
 A value that does not fit the number of shares can still be right. Some funds file a holding under the
 code of another security, or with the number of shares before a split, or they do not give the face
@@ -17,8 +18,8 @@ import os
 import numpy as np
 import pandas as pd
 
-from fetch_hedge_fund_allocations import (NO_CUSIP, PAST_ALLOCATIONS_DIR, normalize_cusip, past_allocation_path,
-                                          stored_reports)
+from fetch_hedge_fund_allocations import (NO_CUSIP, PAST_ALLOCATIONS_DIR, is_cusip, normalize_cusip,
+                                          past_allocation_path, stored_reports)
 
 # A price counts as known if this many funds, and more than half of them, report about the same one.
 MIN_FUNDS = 2
@@ -28,6 +29,8 @@ TOLERANCE = np.log(5)
 SAME = np.log(1.25)
 # A digit too many makes a value exactly 10 times as high. The funds do not agree that well on the prices of bonds.
 EXACT, EXACT_BOND = 0.03, 0.08
+# If only the first digit of a value is missing, the other digits show the price of a stock to the cent.
+EXACT_DIGITS = 0.0003
 # Hardly any share costs more than 1,000 dollars. Above that, 3 times the price of the other funds is a mistake.
 EXPENSIVE, TOO_EXPENSIVE = np.log(1000), np.log(3)
 # The class A share of Berkshire Hathaway does cost more, and funds mix up the codes of the classes.
@@ -49,8 +52,11 @@ def _read(path):
 
 
 def _bonds(rows):
-    '''Is a security a bond? Then the code has a letter in its last part, and the "shares" are its face value.'''
-    return rows.index.str[6:8].str.contains('[A-Z]')
+    '''Is a security a bond? Then the code has a letter in its last part, and the "shares" are its face value.
+
+    00B3BQMF6 is the code of a share in London, B3BQMF6.
+    '''
+    return rows.index.str[6:8].str.contains('[A-Z]') & ~rows.index.str.startswith('00B')
 
 
 def _prices(rows):
@@ -70,6 +76,12 @@ def _known_prices(filings):
     price = prices.groupby(level=0).median()
     agree = (np.log(prices / price.reindex(prices.index)).abs() < SAME).groupby(level=0)
     return price[(agree.sum() >= MIN_FUNDS) & (agree.mean() > 0.5)]
+
+
+def _prices_for(rows, prices):
+    '''The known prices of what a fund holds, and of the shares of the companies whose bonds it holds.'''
+    companies = rows.index[_bonds(rows)].str[:6]
+    return prices[prices.index.isin(rows.index) | prices.index.str[:6].isin(companies)]
 
 
 def _most_common(numbers):
@@ -134,6 +146,27 @@ def _zeros_too_many(rows, bonds, filed, error, number_fits):
     return remove
 
 
+def _prices_in_percent(rows, bonds, filed, error, number_fits, prices):
+    '''Which values of bonds are about 100 times too high, but not exactly?
+
+    Then the price is an old one, or nobody else holds the bond. But some funds file the shares of a company under
+    the code of its bond, and that has the price of a share.
+    '''
+    values, others, face_values = rows['value'], rows['value'][~bonds], rows['shares'] % 1000 == 0
+    zeros, right, known = _zeros(error, SAME), error.abs() < SAME, error.notna()
+    percent = bonds & face_values & (zeros == 0) & (number_fits >= 0) & (
+        error.between(*np.log([30, 300])) | ~known & filed.between(*np.log([20, 300])))
+    if right.sum() <= known.sum() / 2:
+        percent &= values > 17 * others.median()
+    if (zeros == 2).sum() > right.sum():  # this fund gives the face values in hundreds
+        percent &= False
+    shares = np.log(prices[~_bonds(prices)])
+    for cusip in percent.index[percent]:
+        same_company = shares[shares.index.str[:6] == cusip[:6]]
+        percent[cusip] = is_cusip(cusip) and not (same_company - filed[cusip]).abs().lt(0.01).any()
+    return percent
+
+
 def repaired_values(rows, prices, earlier=None, prices_then=None):
     '''The values of a filing, with the ones replaced that cannot be right.
 
@@ -177,8 +210,16 @@ def repaired_values(rows, prices, earlier=None, prices_then=None):
         # A value that is too low does little harm, and it may be the number of shares that is wrong.
         too_low = (error < -TOLERANCE) & (_zeros(error, SAME) < 0) & steady | (values == 0) & held.notna()
         number_fits = np.sign(from_value - from_shares).where(was_right, 0)
-        values = values / 10.0 ** _zeros_too_many(rows, bonds, filed, error.where(bonds & ~alone), number_fits)
-        return values.mask(too_high | too_low, shares * np.exp(price + unit)).fillna(rows['value'])
+        right = shares * np.exp(price + unit)
+        # Or the first digit is missing: 1,782,817,546 instead of 11,782,817,546.
+        place = 10 ** (np.floor(np.log10(values)) + 1)
+        digit = ((right - values) / place).round()
+        no_first_digit = digit.between(1, 9) & ((values + digit * place) / right - 1).abs().lt(EXACT_DIGITS)
+        bond_error = error.where(bonds & ~alone)
+        in_percent = _prices_in_percent(rows, bonds, filed, bond_error, number_fits, prices)
+        values = values / 10.0 ** _zeros_too_many(rows, bonds, filed, bond_error, number_fits)
+        values = values.mask(in_percent, (values / 100).where(alone, right))
+        return values.mask(too_high | too_low | no_first_digit & ~bonds & ~alone, right).fillna(rows['value'])
 
 
 def _write(stored, path):
@@ -236,8 +277,8 @@ def repair_quarter(report, pool):
         cik = os.path.basename(os.path.dirname(path))
         before = ([None] + [r for r in stored_reports(cik) if r < report])[-1]
         recent = before and pd.Timestamp(report) - pd.Timestamp(before) < A_QUARTER_AGO
-        jobs[cik] = (path, past_allocation_path(cik, before) if recent else None, rows, prices.reindex(rows.index),
-                     prices_then.reindex(rows.index) if before == last_quarter else None)
+        jobs[cik] = (path, past_allocation_path(cik, before) if recent else None, rows, _prices_for(rows, prices),
+                     _prices_for(rows, prices_then) if before == last_quarter else None)
     return {cik: line for cik, line in zip(jobs, pool.map(_repair, jobs.values(), chunksize=8)) if line}
 
 

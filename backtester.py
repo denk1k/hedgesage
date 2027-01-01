@@ -110,27 +110,32 @@ class Prices(NamedTuple):
     market: pd.Series       # the S&P 500, which is also the trading calendar
 
 
-def _read_filing(path, table):
-    '''Filing date and the largest holdings (index: CUSIP, columns: ticker, weight).'''
+def _read_report(path, table):
+    '''[(filing date, the largest holdings known by then (index: CUSIP, columns: ticker, weight))]. That is more than
+    one if the fund added holdings later.'''
     df = pd.read_csv(path, usecols=['ticker', 'cusip', 'allocation_percent', 'filingDate'],
                      dtype={'ticker': str, 'cusip': str, 'filingDate': str}, keep_default_na=False)
-    if df.empty:
-        return None
     df['cusip'] = [normalize_cusip(c) for c in df['cusip']]
     # The conversion table improves over time, so it wins over the ticker saved with the filing.
     df['ticker'] = [table.get(c) or clean_ticker(saved) for c, saved in zip(df['cusip'], df['ticker'])]
     df['weight'] = pd.to_numeric(df['allocation_percent'], errors='coerce') / 100
-    # Some filers give options a CUSIP of their own, with 90 (calls) or 95 (puts) after the issuer.
-    df = df[(df['weight'] > 0) & ~df['cusip'].str[6:8].isin(['90', '95'])]
-    # A security can be listed on several rows, one per co-manager: they add up.
-    holdings = df.groupby('cusip').agg({'ticker': 'first', 'weight': 'sum'}).sort_values('weight', ascending=False)
-    before = holdings['weight'].cumsum() - holdings['weight']
-    return df['filingDate'].max(), holdings[before < WEIGHT_COVERAGE * holdings['weight'].sum()]
+    versions, last = [], df['filingDate'].max()
+    for filed in sorted(df['filingDate'].unique()):
+        known = df[df['filingDate'] <= filed]
+        if filed < last:
+            known = known.assign(weight=known['weight'] / known['weight'].sum())
+        # A security can be listed on several rows, one per co-manager: they add up.
+        holdings = known[known['weight'] > 0].groupby('cusip').agg({'ticker': 'first', 'weight': 'sum'})
+        holdings = holdings.sort_values('weight', ascending=False)
+        before = holdings['weight'].cumsum() - holdings['weight']
+        versions.append((filed, holdings[before < WEIGHT_COVERAGE * holdings['weight'].sum()]))
+    return versions
 
 
 def read_filings(cik, since=None, table=None):
     '''[(filing date, report date, holdings)] of a fund since its last long hole, oldest report first.
 
+    A report to which the fund added holdings later comes once for each date, always with everything known by then.
     since: only load what is needed to simulate from that date on.
     '''
     paths = sorted(glob.glob(os.path.join(PAST_ALLOCATIONS_DIR, cik.zfill(10), '*.csv')))
@@ -139,11 +144,8 @@ def read_filings(cik, since=None, table=None):
         oldest = (pd.Timestamp(since) - MAX_FILING_AGE - pd.Timedelta(days=50)).strftime('%Y-%m-%d')
         paths = [p for p in paths if os.path.basename(p)[:-4] >= oldest]
     table = load_cusip_ct() if table is None else table
-    filings = []
-    for path in paths:
-        filing = _read_filing(path, table)
-        if filing and len(filing[1]):
-            filings.append((filing[0], os.path.basename(path)[:-4], filing[1]))
+    filings = [(filed, os.path.basename(path)[:-4], holdings) for path in paths
+               for filed, holdings in _read_report(path, table) if len(holdings)]
     if since is not None:
         in_force = [report for filed, report, _ in filings if filed <= f'{since:%Y-%m-%d}']
         filings = [f for f in filings if not in_force or f[1] >= in_force[-1]]
@@ -175,20 +177,21 @@ def allocate(filings, prices):
     A holding goes by its ticker if Yahoo has a price for it at the time of the report, and by its
     CUSIP if not, which add_filing_prices then finds a price for.
     '''
-    by_report = {}
-    for _, report, holdings in filings:
+    weights = {}
+    for filed, report, holdings in filings:
         day = max(pd.Timestamp(report, tz='UTC'), prices.daily.index[0])
         priced = prices.daily.loc[:day].iloc[-1].notna() & (prices.last_traded > day - pd.Timedelta(days=10))
         known = holdings['ticker'].isin(priced.index[priced])
-        by_report[report] = holdings['weight'].groupby(holdings['ticker'].where(known, holdings.index)).sum()
+        weights[filed, report] = holdings['weight'].groupby(holdings['ticker'].where(known, holdings.index)).sum()
+    by_report = {report: table for (_, report), table in weights.items()}  # the last version of each
 
     # On each filing date, switch to the newest report known by then. Funds sometimes file many
     # overdue quarters on one day, or an old quarter after a newer one.
     copy, newest_report = {}, ''
-    for filed, report in sorted((filed, report) for filed, report, _ in filings):
-        if report > newest_report:
+    for filed, report in sorted(weights):
+        if report >= newest_report:
             newest_report = report
-            copy[filed] = by_report[report]
+            copy[filed] = weights[filed, report]
     copy = _allocation_table(copy)
     total = copy.sum(axis=1)
     scaled = copy.div(total.where(total > 0), axis=0).fillna(0.0)

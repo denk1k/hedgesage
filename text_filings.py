@@ -18,10 +18,11 @@ NOTHING = {'-', '--', '---', '$-', '$--', 'NIL', '?', '#VALUE!'}
 # What stands behind the two amounts: the kind of security, or who decides about it.
 KIND = re.compile(r'SH|PRN|SOLE?|DEF|OTH|XX?$|PUT|CALL|YES')
 GLUED = re.compile(r'\$?\d[\d,.]{7,}(?:SH[A-Z]?|PRN)?')
-OPTION = re.compile(r'\b(PUT|CALL|CLL|OPTION)S?\b|\b(SH|PRN)\s+(?:[CP]|CAL)\s|\d\s+[CP]\s*$')
+OPTION = re.compile(r'\b(PUT|CALL|CLL|OPTION)S?\b|\b(SH|PRN)\s+(?:[CP]|CAL)(?:\s|$)|\d\s+[CP]\s*$')
 TOTALS = re.compile(r'\b(SUB)?TOTALS?\b|<PAGE>|</TABLE>|DATA\s+RECORDS|FAIR\s+MARKET|\bPAGE\b')
 CUSIP = re.compile(r'(?:[0-9]{3}[0-9A-Z]{3}|[A-Z][0-9]{3}[0-9A-Z]{2})[0-9A-Z]{2}[0-9]')
 ISIN = re.compile(r'[A-Z]{2}[0-9A-Z]{9}\d')
+EXCEL = re.compile(r'\d\.\d+E\+\d{3}')  # takes the code 87612E106 for a number and shows 8.76E+110
 LETTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ*@#'
 
 
@@ -70,7 +71,31 @@ def plain_text(content):
     spaced = r'(?<=  )(\d{1,3}(?: \d{3})+)(?=\s*\n| {2})'  # 4 390 instead of 4,390
     if len(re.findall(spaced, text)) > 20 + 5 * len(re.findall(r'  \d{1,3},\d{3}(?= )', text)):
         text = re.sub(spaced, lambda match: match[1].replace(' ', ''), text)
+    # 47.016 SOLE 800 NONE SOLE: the decision stands between the value and the number of shares.
+    text = re.sub(r'(?<=\d)\s+SOLE\s+(\d[\d,.]*)\s*NONE\s+SOLE\b', r' \1 SH SOLE', text)
+    # 692,033,492 692,033 13,821,320 SH: the value in dollars, and again in thousands.
+    twice = [m for m in re.finditer(r'(?<!\S)(\d[\d,]*,\d{3})\s+(\d[\d,]*)(?=(?:\s+\d[\d,]*)?\s*SH\b)', text)
+             if m[2].startswith(f'{(plain_number(m[1]) + 0.1) / 1000:,.0f}')]
+    if 2 * len(twice) > max(20, len(re.findall(r'SH\b', text))):
+        for match in reversed(twice):
+            text = f'{text[:match.start()]} {text[match.start(2):]}'
+    # Two funds filed running text. A line can end anywhere, but a position ends with its voting rights.
+    if 2 * len(re.findall(r'\bSOLE(?: \d[\d,]*)+ (?=[A-Z&])', text)) > max(20, text.count('SH SOLE')):
+        start = re.search(r'.*\n.*SH\s+SOLE', text).start()
+        table = re.sub(r'(?<!\w)(\w{8}\d)(?=\d+\.\d\d)', r'\1 ', ' '.join(text[start:].split()))
+        text = text[:start] + '\n' + re.sub(r'(\bSOLE(?: \d[\d,]*)+) (?=\d?[A-Z&])', r'\1\n', table)
     return text
+
+
+def join_codes(lines):
+    '''Some tables break the codes over two lines: 14149Y, and 108 below it, in the line with the amounts.'''
+    for number, line in enumerate(lines[:-1]):
+        above = re.fullmatch(r'(\D*)(?<!\S)(?=\w*\d)(\w{6})\s*', line)  # nothing but the name can stand in front
+        below = above and re.match(r'(.{%d})\s{0,3}(\w\w)\s{0,2}(\w)(?=\s+\$?\d)' % above.start(2), lines[number + 1])
+        if below and is_cusip(above[2] + below[2] + below[3]):
+            name = f'{above[1].strip()} {below[1].strip()}'.strip()
+            lines[number + 1] = f'{name}  {above[2]}{below[2]}{below[3]}{lines[number + 1][below.end():]}'
+    return lines
 
 
 def unstack(lines):
@@ -111,26 +136,41 @@ def last_total(text):
     return plain_number(found[-1]) if found else None
 
 
-def find_code(words, gaps, width):
-    '''(code, number of the first word behind it, value that is glued to it) of the security in a line.'''
+def find_code(words, gaps, width, zeros=False):
+    '''(code, number of the first word behind it, value that is glued to it) of the security in a line.
+
+    zeros: does the report print the zeros in front of a code? Every tenth number looks like a code without them.
+    '''
     count = len(words)
+
+    def lacks_zeros(code):
+        return not zeros and len(code) < 9 and is_cusip(code.zfill(9))
+
+    def behind_a_code(i):
+        return bool(i and re.search(r'\d[0-9A-Z]{4,}$|\d[0-9A-Z]{3}\d$', words[i - 1]))
 
     def before_glued(i):
         '''Is word number i a code with both amounts behind it, printed without a space between them?'''
         code, behind = words[i], words[i + 1]
-        if not GLUED.fullmatch(behind) or (i and re.search(r'\d[0-9A-Z]{4,}$|\d[0-9A-Z]{3}\d$', words[i - 1])):
+        if not GLUED.fullmatch(behind) or behind_a_code(i):
             return False  # with a code in front of it, it is the value
         # A value can look like a code without its leading zeros.
-        return len(code) == width or (is_cusip(code.zfill(9)) and (
+        return len(code) == width or (lacks_zeros(code) and (
             amount(behind) is None or bool(split_by_votes(behind, words[i + 2:]))))
     # The code stands in front of the two amounts.
     end = next((i for i in range(count - 1) if amount(words[i]) is not None and not is_cusip(words[i])
                 and amount(words[i + 1]) and unit(words, i + 1)
                 and not before_glued(i)
                 and not re.match('PUT|CALL', (words + [''])[i + 2])), count)  # 06 40 PUT: date and price of an option
+    end = next((i for i in range(end) if GLUED.fullmatch(words[i]) and words[i + 1:i + 2] in (['SH'], ['PRN'])
+                and not (is_cusip(words[i]) and not behind_a_code(i))), end)  # 105368203 SH BEN INT: a code and a title
     for i in range(end):
         word = words[i].replace('-', '')
-        if is_cusip(word[:9]) and word[9:] in ('', '000', '.', '*', '**'):
+        if EXCEL.fullmatch(word) and i and i + 2 < count and amount(words[i + 1]) and amount(words[i + 2]):
+            return word, i + 1, None
+        if re.fullmatch(r'\d{5}-\d{4}', words[i]):
+            continue  # a ZIP code
+        if is_cusip(word[:9]) and word[9:] in ('', '000', '.', '*', '**', 'C', 'U'):
             numbers = [w for w in words[:i] if amount(w) is not None]
             if numbers and word.isdigit() and (len(numbers) == i or TOTALS.search(' '.join(words[:i]))):
                 return None  # a number in a line of totals
@@ -145,8 +185,10 @@ def find_code(words, gaps, width):
                 return word[-9:], i + 1, None
     for i in range(end):  # in pieces: 025816 10 9 or 19122 T10 9
         code = words[i].replace('-', '')
-        if not 5 <= len(code) < 9 or not code.isalnum() or not code[1:3].isdigit():
-            continue
+        numbers = [w for w in words[:i] if amount(w) is not None]
+        if not 5 <= len(code) < 9 or not code.isalnum() or not code[1:3].isdigit() or len(numbers) > 2 or (
+                len(numbers) == 2 and not all(re.fullmatch(r'[1-9]\d{0,3}', w) for w in numbers)):
+            continue  # two short ones can be part of the name, as in 1 800 FLOWERS or NASDAQ 100 TR UNIT SER 1
         for j in range(i + 1, min(i + 4, count)):
             piece = words[j].replace('-', '')
             if gaps[j] > 3 or not piece.isalnum() or len(piece) > 4 or (len(code) < 6 and piece.isdigit()):
@@ -157,13 +199,19 @@ def find_code(words, gaps, width):
             if (len(code) == 8 and i and j + 2 < count and amount(words[j + 1]) and amount(words[j + 2])
                     and not is_cusip(code + words[j + 1])):
                 return code + check_digit(code), j + 1, None
+        if (width == 9 and i and len(words[i]) > 6 and lacks_zeros(words[i]) and i + 2 < count
+                and amount(words[i + 1]) is not None and amount(words[i + 2])
+                and not TOTALS.search(' '.join(words[:i]))):
+            return words[i], i + 1, None
     if any(re.match(r'(SUB-?)?TOTALS?\b', word) for word in words):
         return None
     named = [bool(re.search('[A-Z]{2}', ' '.join(words[:i]))) for i in range(count)]
     candidates = []  # incomplete or mistyped: then two amounts have to follow
     for i in range(min(end + 1, count - 1)):
-        match = i < end and (re.fullmatch(rf'(?:[A-Z.(/&-]*[A-Z.(/&-])??((?=[A-Z]*[0-9])[0-9A-Z]{{{width}}})', words[i])
-                             or re.fullmatch(r'(?:[A-Z.(/&-]*[A-Z.(/&-])??((?=[A-Z]*[0-9])[0-9A-Z]{5,9})', words[i]))
+        # The name can be glued to it, but RUSSELL1000VAL is only a name.
+        match = i < end and not re.fullmatch(r'\d+(SOLE|NONE|SH|PRN)', words[i]) and (
+            re.fullmatch(rf'(?:[A-Z.(/&-]+(?=[A-Z]?\d\d))??((?=[A-Z]*\d)[0-9A-Z]{{{width}}})', words[i])
+            or re.fullmatch(r'(?:[A-Z.(/&-]*[A-Z.(/&-])??((?=[A-Z]*[0-9])[0-9A-Z]{5,9})', words[i]))
         candidates.append((i, match and match[1]))
     for i, code in candidates:
         if code and (named[i] or not i) and before_glued(i) and (amount(words[i + 1]) is None or unit(words, i + 1)):
@@ -172,13 +220,25 @@ def find_code(words, gaps, width):
         behind = [j for j in range(i + 1, min(i + 5, count)) if words[j] != '$'][:2]
         if code and len(behind) == 2 and all(amount(words[j]) is not None for j in behind):
             digits = sum(c.isdigit() for c in code)
-            if unit(words, behind[1]) or (named[i] and digits > 3 and (len(code) > 7 or is_cusip(code.zfill(9)))):
+            if unit(words, behind[1]) or (named[i] and digits > 3 and (len(code) > 7 or lacks_zeros(code))):
                 return code, i + 1, None
         elif named[i] and len(words[i]) > 9 and amount(words[i + 1]) is not None:
-            value = words[i][width:]
-            if CUSIP.match(words[i]) and amount(value) is not None:
-                return words[i][:width], i + 1, value
+            code, value = cut_out(words[i], width)
+            if code:
+                return code, i + 1, value
     return None
+
+
+def cut_out(word, width):
+    '''(code, value) from a word such as 00282410102851, or (None, None).
+
+    A code of eight characters can also have the end of the title in front of it, as in O05562210277489. It is the one
+    that ends with a zero then, like nearly all codes of shares.
+    '''
+    cuts = [(word[i:i + width], word[i + width:]) for i in range(len(word) - width if width == 8 else 1)
+            if re.fullmatch(r'[A-Z(.&/-]*|.*\(\d*', word[:i])]
+    cuts = [(code, value) for code, value in cuts if CUSIP.match(f'{code:0<9}') and amount(value) is not None]
+    return next((cut for cut in cuts if cut[0][-1] == '0'), cuts[0] if cuts else (None, None))
 
 
 def split_by_votes(word, later):
@@ -255,8 +315,9 @@ def find_amounts(words, start, typical):
 
 
 def confirmed(row, key='shares'):
-    '''Do the voting rights repeat the number of shares, as they should?'''
-    return bool(row[key]) and (row[key] in row.get('votes', ()) or sum(row.get('votes', ())) == row[key])
+    '''Do the voting rights repeat the number of shares, as they should? The number of a manager can stand before them.'''
+    votes = row.get('votes', ())
+    return bool(row[key]) and row[key] in (*votes, sum(votes), sum(votes[1:]))
 
 
 def check_votes(rows):
@@ -317,6 +378,13 @@ def code_width(text):
     return 8 if eight > nine else 9
 
 
+def prints_zeros(text):
+    '''Do the codes have their leading zeros? In some reports, those of one manager have them and the others do not.'''
+    printed = sum(map(is_cusip, re.findall(r'(?<!\S)0[0-9A-Z]{8}(?!\S)', text)))
+    without = re.findall(r'[A-Z]\s+([1-9][0-9A-Z]{5,7})(?=\s+\$?\s*[\d,.]+\s+[\d,.]+)', text)
+    return printed > 2 + 20 * sum(is_cusip(code.zfill(9)) for code in without)
+
+
 def read_holdings(content):
     '''The positions of a report: dicts with nameOfIssuer, cusip, value, shares, isOption and isShares.
 
@@ -324,24 +392,27 @@ def read_holdings(content):
     '''
     text = plain_text(content)
     width = code_width(text)
-    lines = [line for line in text.split('\n') if line.strip()]
+    zeros = prints_zeros(text)
+    lines = join_codes([line for line in text.split('\n') if line.strip()])
     lines = unstack(lines) or lines
     if width == 8:  # GROUP02687410340,927.09: the value directly behind the code
         glued = re.compile(r'(?<!\S)((?:[A-Z.(/&-]{2,}?)?(?=[A-Z]{0,3}\d)[0-9A-Z]{8})(?=\d{1,3}(?:,\d{3})+)')
         lines = [glued.sub(r'\1 ', line) for line in lines]
-    rows, group, repeated, prices, ends, first_line = [], [], [], [], None, None
-    unfinished, listed, counted = None, 0, 0
+    rows, group, prices, bonds, ends, first_line, last_row = [], [], [], [], None, None, None
+    unfinished, listed, held, counted = None, 0, 0, 0
     split_lines = [list(re.finditer(r'\S+', line)) for line in lines]
     for number, line in enumerate(lines):
         spans = split_lines[number]
         words = [m[0] for m in spans]
         gaps = [0] + [b.start() - a.end() for a, b in zip(spans, spans[1:])]
         typical = statistics.median(prices[-50:]) if len(prices) > 4 else 0.03
-        found = find_code(words, gaps, width)
+        if 'PRN' in words:  # a bond costs about one dollar per dollar of its face value
+            typical = statistics.median(bonds[-50:]) if len(bonds) > 4 else 1 if typical > 3 else 0.001
+        found = find_code(words, gaps, width, zeros)
         if not found and len(words) > 1 and number + 1 < len(lines) and (
                 len(words[-1]) in (8, 9) or len(words[-2]) == width and amount(words[-1])):
             below = [m[0] for m in split_lines[number + 1]]  # the amounts can stand in the next line
-            found = find_code(words + below[:4], gaps + [1] * len(below[:4]), width)
+            found = find_code(words + below[:4], gaps + [1] * len(below[:4]), width, zeros)
             found = found if found and len(words) - 1 <= found[1] <= len(words) else None
         if found and len(found[0]) == 6 and number + 1 < len(lines):
             rest = ''.join(m[0] for m in split_lines[number + 1][-2:])  # 451713, and 10 1 in the next line
@@ -355,7 +426,7 @@ def read_holdings(content):
             before = re.split(r'\s{2,}|\t', line[:spans[start - 1].start()].strip())
             behind = line[spans[start - 1].end():]
             row = {'nameOfIssuer': before[0], 'cusip': code, 'value': None, 'shares': None, 'further': False,
-                   'isOption': code[6:8] in ('90', '95') or bool(OPTION.search(' '.join(before[1:]) + ' ' + behind)),
+                   'isOption': bool(OPTION.search(' '.join(before[1:]) + ' ' + behind)),
                    'isShares': not re.search(r'\bPRN\b', behind)}
             row.update(zip(('value', 'shares'), (a for a, _ in amounts)))
             if len(amounts) == 2:
@@ -366,12 +437,16 @@ def read_holdings(content):
                 row['sharesFirst'] = first and value != shares
                 row['votes'] = [vote for vote in map(amount, words[j + 1:]) if vote]
             rows.append(row)
-            group = [row]
+            group, last_row = [row], number
             first_line = number if first_line is None else first_line
             unfinished = row if len(amounts) < 2 else None
             ends = [spans[i].end() for _, i in amounts] if len(amounts) == 2 else ends
             if row['value'] and row['shares']:
-                prices.append(row['value'] / row['shares'])
+                (prices if row['isShares'] else bonds).append(row['value'] / row['shares'])
+            continue
+        if line.strip() in ('C', 'P', 'CALL', 'PUT'):  # of the row above, or part of a heading
+            if last_row == number - 1:
+                rows[-1]['isOption'] = True
             continue
         if TOTALS.search(line):
             unfinished = None
@@ -386,7 +461,7 @@ def read_holdings(content):
             else:  # the number of shares can be cut off at the end of the line, but the voting rights repeat it
                 unfinished['shares'] = max((a for a in map(amount, words) if a is not None), default=None)
             if unfinished['shares'] is not None:
-                unfinished = None
+                unfinished, last_row = None, number
             continue
         if len(amounts) == len(words) == 1 and ends and abs(spans[0].end() - ends[0]) < 3 and number + 1 < len(lines):
             below = split_lines[number + 1][0][0]
@@ -405,10 +480,17 @@ def read_holdings(content):
         same = value and all(abs(sum(r[key] or 0 for r in group) - amount) < 1.5
                              for key, amount in (('value', value), ('shares', shares)))
         listed += sum(r['value'] or 0 for r in rows[counted:])
+        held += sum(r['shares'] or 0 for r in rows[counted:])
         counted = len(rows)
-        everything = value and len(rows) > 3 and any(
-            abs(listed * k / value - 1) < 0.005 for k in (1, 1000, 0.001))
-        below_a_line = not named and re.fullmatch(r'(\s+[=_-]{3,25}){1,3}\s*', lines[number - 1])
+        off_shares = abs(held / shares - 1) if shares and not named else 1
+        off_value, in_another_unit = (min(abs(listed * k / value - 1) for k in units) if value else 1
+                                      for units in ((1,), (1000, 0.001)))
+        long = len(rows) > 20
+        # In a table with thousands of rows, some value is always about a thousandth of the sum of the ones above it.
+        everything = (len(rows) > 3 and min(off_value, max(in_another_unit, off_shares / 40)) < 0.005
+                      or long and off_shares < 0.005)
+        dashes = r'(\s+[=_-]{3,25}){1,3}\s*' + (r'|\s{25,}[=_-]{3,}(\s+[=_-]{3,})*\s*' if long else '')
+        below_a_line = not named and re.fullmatch(dashes, lines[number - 1])
         if same and len(group) > 1 or everything or below_a_line:
             continue  # a total
         row = {'nameOfIssuer': re.split(r'\s{2,}|\t', line.strip())[0] if named else rows[-1]['nameOfIssuer'],
@@ -418,6 +500,12 @@ def read_holdings(content):
         rows.append(row)
         if not same:
             group = [row] if named else group + [row]
+    # Some totals are a few percent wrong, or a few rows were not read. But the last position of a long table is not
+    # about as large as all others together.
+    if len(rows) > 20 and rows[-1]['further'] and all(
+            0.8 < sum(r[key] or 0 for r in rows[:-1]) / max(rows[-1][key] or 0, 1) < 1.25
+            for key in ('value', 'shares')):
+        rows.pop()
     complete_codes(rows, width)
     total = stated_total(text)
     rows = [r for r in rows if not (total and r['value'] == total and (r['further'] or not r['cusip']))]
@@ -440,6 +528,13 @@ def read_holdings(content):
                 headings or headings is None and most(bool(r.get('sharesFirst')) for r in rows))):
         for row in rows:
             row['value'], row['shares'] = row['shares'], row['value']
+    elif not most(bool(r.get('sharesFirst')) for r in rows):
+        # 2,816,664 X 123 2,816,664: the value is missing, and this is the number of shares.
+        doubtful = [r for r in rows if r.get('sharesFirst') and not confirmed(r)]
+        by_votes = [r for r in doubtful if confirmed(r, 'value')] if most(map(confirmed, rows)) else []
+        rest = [r for r in rows if all(r is not other for other in doubtful)]
+        for row in doubtful if off(rest) < off(rows) else by_votes:
+            row['value'], row['shares'] = 0.0, row['value']
     if most(map(confirmed, rows)):
         check_votes(rows)
     rows = rows if off(rows) < off(once) else once

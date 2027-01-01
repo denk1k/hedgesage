@@ -44,6 +44,14 @@ class RepairedValuesTests(unittest.TestCase):
             with self.subTest(factor=factor):
                 self.assertEqual(self.check(holdings(self.shares, {'594918104': 100_000 * factor})), self.right)
 
+    def test_a_value_without_its_first_digit(self):
+        rows = holdings([1000, 2000, 3000, 4000, 205_678], {'30231G102': 2_340_680})
+        self.assertEqual(self.check(rows), [*self.right[:4], 12_340_680])
+        for value in (1_340_680, 2_240_680):  # another mistake: then nobody knows which number is wrong
+            with self.subTest(value=value):
+                rows.loc['30231G102', 'value'] = value
+                self.assertEqual(self.check(rows)[4], value)
+
     def test_values_in_thousands_stay_in_thousands(self):
         rows = holdings(self.shares, {'594918104': 1_000_000})
         rows['value'] /= 1000
@@ -115,6 +123,12 @@ class RepairedValuesTests(unittest.TestCase):
                              [55_000, 18_000, 9_100, 7_125])
         with self.subTest('only one of them'):
             self.assertEqual(self.bonds([50_000, 20_000, 7_700], [1.1, 0.9, 130]), [55_000, 18_000, 10_010])
+        with self.subTest('the price is an old one, or nobody else holds the bond'):
+            self.assertEqual(self.bonds([50_000, 20_000, 7_000, 9_000], [200, 0.9, 1.3, 75]),
+                             [55_000, 18_000, 9_100, 6_750])
+        with self.subTest('the same if the value is far larger than every other position'):
+            self.assertEqual(self.bonds([900_000, 20_000], [200, 0.2]), [990_000, 4_000])
+            self.assertEqual(self.bonds([7_000, 20_000], [200, 0.2]), [1_400_000, 4_000])
         with self.subTest('face values that are not round, but that make the bonds most of the portfolio'):
             self.assertEqual(self.bonds([50_100, 20_200, 7_700], [110, 90, 130]), [55_110, 18_180, 10_010])
 
@@ -127,6 +141,14 @@ class RepairedValuesTests(unittest.TestCase):
             self.assertEqual(self.bonds([501, 202, 77], [14.7, 34.5, 130]), [7_365, 6_969, 10_010])
         with self.subTest('the filing before had the face value'):
             self.assertEqual(self.bonds([50_000], [110], earlier=([5_000_000], [1.1])), [5_500_000])
+            self.assertEqual(self.bonds([50_000, 20_000], [200, 0.9], earlier=([5_000_000, 20_000], [1.1, 0.9])),
+                             [10_000_000, 18_000])
+        with self.subTest('shares of the company under the code of its bond'):
+            prices = pd.concat([PRICES, pd.Series({'595112AY9': 1.1, '595112103': 48.5})])
+            bond = pd.DataFrame({'shares': 90_000, 'value': 90_000 * 48.5}, index=['595112AY9'])
+            rows = pd.concat([holdings(self.shares), bond])
+            self.assertEqual(self.check(rows, prices=prices)[-1], 90_000 * 48.5)
+            self.assertEqual(self.check(rows, prices=prices[:-1])[-1], 99_000)
         with self.subTest('only one bond is far larger than every other position'):
             self.assertEqual(self.bonds([501, 202, 77_770], [110, 90, 130]), [55_110, 18_180, 101_101])
 
