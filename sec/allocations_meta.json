@@ -589,7 +589,7 @@
     },
     "0001140601": {
         "technical_update_date": "2027-01-01",
-        "practical_update_date": "2001-06-30"
+        "practical_update_date": "2011-12-31"
     },
     "0001009005": {
         "technical_update_date": "2027-01-01",
@@ -1229,7 +1229,8 @@
         "practical_update_date": "2026-09-30"
     },
     "0000017283": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "2007-09-30"
     },
     "0000895421": {
         "technical_update_date": "2027-01-01",
@@ -1388,7 +1389,8 @@
         "practical_update_date": "2022-03-31"
     },
     "0000769993": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "1999-03-31"
     },
     "0001114446": {
         "technical_update_date": "2027-01-01",
@@ -1431,7 +1433,8 @@
         "technical_update_date": "2027-01-01"
     },
     "0000728612": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "1999-03-31"
     },
     "0001417544": {
         "technical_update_date": "2027-01-01"
@@ -1487,21 +1490,23 @@
         "practical_update_date": "2026-09-30"
     },
     "0000769734": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "2001-09-30"
     },
     "0001094589": {
         "technical_update_date": "2027-01-01"
     },
     "0000052388": {
         "technical_update_date": "2027-01-01",
-        "practical_update_date": "2003-09-30"
+        "practical_update_date": "2005-12-31"
     },
     "0000887793": {
         "technical_update_date": "2027-01-01",
         "practical_update_date": "2019-03-31"
     },
     "0000009712": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "2001-09-30"
     },
     "0001084208": {
         "technical_update_date": "2027-01-01",
@@ -1644,7 +1649,8 @@
         "technical_update_date": "2027-01-01"
     },
     "0001512995": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "2010-12-31"
     },
     "0000944388": {
         "technical_update_date": "2027-01-01",
@@ -1672,7 +1678,8 @@
         "technical_update_date": "2027-01-01"
     },
     "0000813905": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "2007-06-30"
     },
     "0001086619": {
         "technical_update_date": "2027-01-01",
@@ -1810,7 +1817,8 @@
         "practical_update_date": "2026-09-30"
     },
     "0000081273": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "2013-03-31"
     },
     "0000869178": {
         "technical_update_date": "2027-01-01",
@@ -1950,7 +1958,7 @@
     },
     "0000740906": {
         "technical_update_date": "2027-01-01",
-        "practical_update_date": "2001-03-30"
+        "practical_update_date": "2001-03-31"
     },
     "0000923093": {
         "technical_update_date": "2027-01-01",
@@ -2105,7 +2113,8 @@
         "technical_update_date": "2027-01-01"
     },
     "0000216543": {
-        "technical_update_date": "2027-01-01"
+        "technical_update_date": "2027-01-01",
+        "practical_update_date": "2004-09-30"
     },
     "0001455267": {
         "technical_update_date": "2027-01-01",
