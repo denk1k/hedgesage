@@ -68,9 +68,8 @@ def run_incremental_backtests():
             continue
         if stored is None:
             rebuild.append(cik)
-        # A fund that stopped filing has a finished series.
-        elif closing_date(max(filed for filed, _, _ in filings), len(filings[-1][2])) > (
-                stored.index[-1] + LONG_WEEKEND):
+        # A fund that stopped filing has a finished series. Its newest report decides, not a later change to an older one.
+        elif closing_date(filings[-1][0], len(filings[-1][2])) > stored.index[-1] + LONG_WEEKEND:
             queue[cik] = stored, filings, since
 
     if queue:

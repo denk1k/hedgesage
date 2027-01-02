@@ -605,6 +605,19 @@ class FundTests(QuietTest):
             self.run_incremental()
         pd.testing.assert_frame_equal(backtester.read_series(self.silent_fund), truth)
 
+    def test_a_finished_fund_stays_finished_if_it_changed_an_older_report_last(self):
+        # 200 days after this is a Saturday, so the series ends the day before.
+        self.file(self.silent_fund, pd.Timestamp('2021-12-31'), pd.Timestamp('2022-02-15'), [('A', 100)])
+        path = f'sec/past_allocations/{self.silent_fund}/2021-09-30.csv'
+        before = pd.read_csv(path)
+        self.file(self.silent_fund, pd.Timestamp('2021-09-30'), pd.Timestamp('2022-03-10'), [('B', 50)])
+        pd.concat([before, pd.read_csv(path)]).to_csv(path, index=False)
+        self.backtest(self.silent_fund)
+        with open('top_funds.json', 'w') as f:
+            json.dump({self.silent_fund: {'name': 'Silent'}}, f)
+        with patch.object(incremental, 'fetch_closes', side_effect=AssertionError('still in the queue')):
+            incremental.run_incremental_backtests()
+
     def test_a_fund_that_reports_no_holdings_is_in_cash(self):
         for report, filed in (('2021-03-31', '2021-05-14'), ('2022-03-31', '2022-05-16'), ('2022-06-30', '2022-08-15')):
             with open(f'sec/past_allocations/{self.silent_fund}/{report}.csv', 'w') as f:
