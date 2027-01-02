@@ -96,7 +96,7 @@
                 that returned at least {@render limit('total', 'min-return', 10, 'Total return in percent, at least', '%')} in total
                 and {@render limit('annualized', 'min-annualized-return', 1, 'Return per year in percent, at least', '%')} a year,
                 with a Sharpe ratio of at least {@render limit('sharpe', 'min-sharpe', 0.1, 'Sharpe ratio, at least', ',')} a Calmar
-                ratio of at least {@render limit('calmar', 'min-calmar', 0.1, 'Calmar ratio, at least')} and no fall deeper than
+                ratio of at least {@render limit('calmar', 'min-calmar', 0.05, 'Calmar ratio, at least')} and no fall deeper than
                 {@render limit('fall', 'max-drawdown', 5, 'Deepest fall in percent, at most', '%,')}
                 <span class="limit">
                     judged on

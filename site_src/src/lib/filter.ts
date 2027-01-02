@@ -3,7 +3,7 @@ import type { Metric } from './metrics';
 /** The filter on the start page. Null sets no limit. */
 export type Limits = Record<'months' | 'total' | 'annualized' | 'sharpe' | 'calmar' | 'fall', number | null>;
 /** runner_do_point_in_time_backtests.py tests the same ones. */
-export const usual: Limits = { months: 120, total: 150, annualized: 10, sharpe: 0.5, calmar: 0.3, fall: 40 };
+export const usual: Limits = { months: 120, total: 150, annualized: 10, sharpe: 0.5, calmar: 0.15, fall: 60 };
 export const none: Limits = { months: null, total: null, annualized: null, sharpe: null, calmar: null, fall: null };
 export const usuallyJudgedOn: Metric = 'copy';
 

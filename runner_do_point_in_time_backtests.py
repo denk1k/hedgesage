@@ -25,8 +25,8 @@ from fetch_hedge_fund_allocations import load_top_funds
 # --- Config ---
 # The filter has to stay equal to the usual one in site_src/src/lib/filter.ts.
 MIN_SHARPE = 0.5
-MIN_CALMAR = 0.3
-MAX_DRAWDOWN = -0.40
+MIN_CALMAR = 0.15
+MAX_DRAWDOWN = -0.60
 MIN_TOTAL_RETURN = 1.5
 MIN_ANNUALIZED_RETURN = 0.10
 MIN_MONTHS = 120

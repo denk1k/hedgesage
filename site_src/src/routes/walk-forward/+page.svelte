@@ -202,8 +202,8 @@
             <h2>What makes it look better or worse than real life</h2>
             <ul>
                 <li>
-                    The list of funds was drawn up in August 2025. Funds that had closed by then are missing, which flatters the
-                    result.
+                    Funds that have closed are on the list as far as their old SEC forms show that they were hedge funds. Any
+                    that are missing flatter the result.
                 </li>
                 <li>Trading costs and taxes are not deducted.</li>
                 <li>
