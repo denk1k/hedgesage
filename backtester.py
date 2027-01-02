@@ -47,6 +47,7 @@ def compute_stats(series):
     annualized = (1 + total_return) ** (1 / years) - 1 if years > 0 else total_return
     return {
         'start_date': series.index[0].strftime('%Y-%m-%d'),
+        'end_date': series.index[-1].strftime('%Y-%m-%d'),
         'final_portfolio_value': float(series.iloc[-1]),
         'total_return': float(total_return),
         'annualized_return': float(annualized),

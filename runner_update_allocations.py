@@ -4,7 +4,7 @@ Fetches new 13F filings for every fund. Runs daily on GitHub (.github/workflows/
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fetch_hedge_fund_allocations import (generate_investment_allocations, load_top_funds,
                                           publish_latest_allocations)
@@ -13,6 +13,8 @@ from filing_values import repair_values
 META_PATH = './sec/allocations_meta.json'
 # This many failures in a row mean the SEC is unreachable or blocking us, so asking on only makes it worse.
 GIVE_UP_AFTER = 10
+# Now and then the SEC's server fails for a moment. The next run makes up for it, so it is no reason for an alarm.
+ALARM_AFTER = timedelta(days=3)
 
 
 def load_allocations_meta():
@@ -29,9 +31,10 @@ def save_allocations_meta(data):
 
 
 def update_all():
-    '''Returns the funds that failed. One broken filing must not stop the other funds.'''
+    '''Returns the funds that keep failing. One broken filing must not stop the other funds.'''
     meta = load_allocations_meta()
-    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    now = datetime.now(timezone.utc)
+    today, overdue = f'{now:%Y-%m-%d}', f'{now - ALARM_AFTER:%Y-%m-%d}'
 
     failed, in_a_row, new_reports = [], 0, set()
     for cik, info in load_top_funds().items():
@@ -57,7 +60,9 @@ def update_all():
     # Last, because only the filings of the other funds show which values cannot be right.
     for cik in repair_values(new_reports):
         publish_latest_allocations(cik)
-    return failed
+    if in_a_row == GIVE_UP_AFTER:
+        return failed
+    return [cik for cik in failed if meta.get(cik, {}).get('technical_update_date', '') < overdue]
 
 
 if __name__ == '__main__':

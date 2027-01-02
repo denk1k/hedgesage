@@ -1,1 +1,1 @@
-{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001256909",{"name":3},"NORTHERN TRUST INVESTMENTS, INC",{"technical_update_date":5},"2027-01-01"],"uses":{"params":["cusip"]}}]}
+{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001256909",{"name":3},"NORTHERN TRUST INVESTMENTS, INC",{"technical_update_date":5},"2027-01-02"],"uses":{"params":["cusip"]}}]}

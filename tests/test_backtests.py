@@ -389,7 +389,8 @@ APPLE INC   COM   037833100   3,400   10,000 SH   SOLE   10,000"""
 
     def test_a_new_fund_gets_its_whole_history_and_the_date_it_starts(self):
         reports = [str(date.today() - timedelta(days=age)) for age in (90, 180)]
-        with patch.object(filings, 'list_13f_reports', return_value={r: [] for r in reports}), \
+        listed = {r: [{'filingDate': r, 'accessionNumber': r}] for r in reports}
+        with patch.object(filings, 'list_13f_reports', return_value=listed), \
                 patch.object(filings, 'store_report', return_value=True):
             self.assertEqual(filings.fetch_new_filings('1'), reports[::-1])
         with open('top_funds.json') as f:
@@ -400,6 +401,17 @@ APPLE INC   COM   037833100   3,400   10,000 SH   SOLE   10,000"""
                 patch.object(filings, 'store_report') as store:
             self.assertEqual(filings.fetch_new_filings('1'), [])
         store.assert_not_called()
+        # The last report says that nothing is held, and there is an older one that could be read.
+        os.makedirs('sec/past_allocations/0000000001')
+        with open('sec/past_allocations/0000000001/2012-09-30.csv', 'w') as f:
+            f.write('cusip,accessionNumber\n037833100,A\n')
+        listed = {'2012-12-31': [{'filingDate': '2013-01-23', 'accessionNumber': 'B'}]}
+        for last_check, tried in (('2026-11-20', 0), ('2013-01-25', 1), ('', 1)):
+            with self.subTest(last_check=last_check), \
+                    patch.object(filings, 'list_13f_reports', return_value=listed), \
+                    patch.object(filings, 'store_report', return_value=False) as store:
+                self.assertEqual(filings.fetch_new_filings('1', last_check), [])
+                self.assertEqual(store.call_count, tried)
 
     def test_one_broken_fund_does_not_stop_the_daily_job(self):
         with open('top_funds.json', 'w') as f:
@@ -419,6 +431,22 @@ APPLE INC   COM   037833100   3,400   10,000 SH   SOLE   10,000"""
         # What was fetched is compared with the other funds, and a repaired portfolio is published again.
         repair.assert_called_once_with({'2026-09-30'})
         publish.assert_called_once_with('b')
+
+    def test_the_daily_job_only_raises_the_alarm_if_a_fund_keeps_failing(self):
+        with open('top_funds.json', 'w') as f:
+            json.dump({str(c): {'name': c} for c in range(20)}, f)
+        for days, broken, expected in ((1, '1', []), (5, '1', ['1']), (1, [str(c) for c in range(20)], 10)):
+            checked = str(date.today() - timedelta(days=days))
+            daily.save_allocations_meta({str(c): {'technical_update_date': checked} for c in range(20)})
+
+            def update(cik, last_check):
+                if cik in broken:
+                    raise ValueError('HTTP 502')
+                return None, []
+            with self.subTest(days=days, broken=broken), patch.object(daily, 'repair_values', return_value=set()), \
+                    patch.object(daily, 'generate_investment_allocations', side_effect=update):
+                failed = daily.update_all()
+                self.assertEqual(failed if isinstance(expected, list) else len(failed), expected)
 
 
 class ScenarioTests(unittest.TestCase):
@@ -561,10 +589,11 @@ class FundTests(QuietTest):
         pd.testing.assert_frame_equal(backtester.read_series(self.fund), truth)
 
     def test_a_fund_that_stopped_filing_is_closed(self):
-        self.backtest(self.silent_fund)
+        results = self.backtest(self.silent_fund)
         last_filed = pd.Timestamp('2021-12-31', tz='UTC') + pd.Timedelta(days=44)
-        self.assertLessEqual(backtester.read_series(self.silent_fund)['PortfolioValue_copy'].dropna().index[-1],
-                             last_filed + backtester.MAX_FILING_AGE)
+        last_day = backtester.read_series(self.silent_fund)['PortfolioValue_copy'].dropna().index[-1]
+        self.assertLessEqual(last_day, last_filed + backtester.MAX_FILING_AGE)
+        self.assertEqual(results['end_date_copy'], f'{last_day:%Y-%m-%d}')  # the site's filter needs it
 
     def test_the_last_weeks_of_a_fund_that_stopped_filing_are_added_without_starting_over(self):
         self.backtest(self.fund)

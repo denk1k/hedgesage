@@ -7,9 +7,10 @@ export const usual: Limits = { months: 120, total: 150, annualized: 10, sharpe: 
 export const none: Limits = { months: null, total: null, annualized: null, sharpe: null, calmar: null, fall: null };
 export const usuallyJudgedOn: Metric = 'copy';
 
-function monthsSince(day: string) {
-    const [start, now] = [new Date(day), new Date()];
-    return (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth();
+/** Not until today, because many funds have stopped filing. */
+function monthsBetween(first: string, last: string) {
+    const [start, end] = [new Date(first), new Date(last)];
+    return (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth();
 }
 
 /** Whether one strategy of a fund, by its results, is within the limits. */
@@ -21,6 +22,6 @@ export const passes = (results: Record<string, any>, limits: Limits, metric: Met
             [results[`max_drawdown_${metric}`], limits.fall && -Math.abs(limits.fall) / 100],
             [results[`total_return_${metric}`], limits.total && limits.total / 100],
             [results[`annualized_return_${metric}`], limits.annualized && limits.annualized / 100],
-            [monthsSince(results[`start_date_${metric}`]), limits.months]
+            [monthsBetween(results[`start_date_${metric}`], results[`end_date_${metric}`]), limits.months]
         ] as [number, number | null][]
     ).every(([value, least]) => least === null || value >= least);

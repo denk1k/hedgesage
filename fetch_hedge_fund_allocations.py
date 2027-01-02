@@ -624,24 +624,24 @@ def store_report(cik, report_date, versions, map_new_cusips=True):
 
 
 def fetch_new_filings(cik, last_check='', map_new_cusips=True):
-    '''Store every report newer than the newest one on disk, however many quarters that is, and the older ones again
-    for which the fund has filed something since the last check. Returns the dates of the reports that changed.'''
+    '''Store every report for which the fund has filed something since the last check, however long ago that was.
+    Returns the dates of the reports that changed.'''
     stored = stored_reports(cik)
     newest = stored[-1] if stored else ''
     recently = (date.today() - timedelta(days=200)).isoformat()
     reports = list_13f_reports(cik, since=newest or recently)
     if not stored:
         if not reports or max(reports) < recently:
-            return []  # nothing but old filings that could not be read, so do not try them again every day
+            return []  # nothing but old filings that could not be read
         reports = list_13f_reports(cik)  # a fund that was just added: load its whole history
         update_fund_data(cik, {'earliest_filing_date': min(reports)})
+    # Older filings that are not stored cannot be read, so do not try them again every day.
     since = (date.fromisoformat(last_check) - MARGIN).isoformat() if last_check else ''
-    new = [report for report in reports if report > newest]
-    changed = [report for report, versions in reports.items() if report <= newest and
+    changed = [report for report, versions in sorted(reports.items()) if
                {f['accessionNumber'] for f in versions if f['filingDate'] >= since} - _stored_filings(cik, report)]
-    if changed:
-        reports |= list_13f_reports(cik, since=min(changed))  # with the versions that were filed long ago
-    return [report for report in sorted(new + changed) if store_report(cik, report, reports[report], map_new_cusips)]
+    if changed and changed[0] <= newest:
+        reports |= list_13f_reports(cik, since=changed[0])  # with the versions that were filed long ago
+    return [report for report in changed if store_report(cik, report, reports[report], map_new_cusips)]
 
 
 def fetch_all_past_allocations(cik):

@@ -1,1 +1,1 @@
-{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001179124",{"name":3},"DWS INVESTMENT MANAGEMENT AMERICAS, INC",{"technical_update_date":5},"2027-01-01"],"uses":{"params":["cusip"]}}]}
+{"type":"data","nodes":[null,{"type":"data","data":[{"cusip":1,"fundData":2,"meta":4},"0001179124",{"name":3},"DWS INVESTMENT MANAGEMENT AMERICAS, INC",{"technical_update_date":5},"2027-01-02"],"uses":{"params":["cusip"]}}]}
