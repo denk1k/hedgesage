@@ -7,31 +7,34 @@
     import Header from '$lib/components/Header.svelte';
     import Pages from '$lib/components/Pages.svelte';
     import StrategySwitch from '$lib/components/StrategySwitch.svelte';
-    import { loadFunds, loadJson, type Fund } from '$lib/data';
+    import { loadFundsAndMeta, type Fund } from '$lib/data';
+    import { none, passes, usual, usuallyJudgedOn, type Limits } from '$lib/filter';
     import { figureKeys, figures, metricKeys, metrics, type Figure, type Metric } from '$lib/metrics';
 
     let { data } = $props();
 
+    // Only the funds that pass the usual filter, until the others are loaded.
     let funds = $state.raw<Record<string, Fund>>(data.funds);
     let meta = $state.raw<Record<string, any>>(data.allocationsMeta);
-    onMount(async () => {
+    let others = $state<'loading' | 'here' | 'missing'>('loading');
+    async function loadOthers() {
+        others = 'loading';
         try {
-            [funds, meta] = await Promise.all([loadFunds(), loadJson('sec/allocations_meta.json')]);
+            [funds, meta] = await loadFundsAndMeta();
+            others = 'here';
         } catch (e) {
+            others = 'missing';
             console.error('Showing the data this page was built with:', e);
         }
-    });
+    }
+    onMount(loadOthers);
 
     let metric = $state<Metric>('copy_scaled');
     let sort = $state<Figure>('sharpe_ratio');
     let search = $state('');
 
-    // The filter. An empty field sets no limit.
-    type Limits = Record<'months' | 'total' | 'annualized' | 'sharpe' | 'calmar' | 'fall', number | null>;
-    const usual: Limits = { months: 120, total: 150, annualized: 10, sharpe: 0.5, calmar: 0.3, fall: 40 };
-    const none: Limits = { months: null, total: null, annualized: null, sharpe: null, calmar: null, fall: null };
     let limits = $state({ ...usual });
-    let judgedOn = $state<Metric>('copy');
+    let judgedOn = $state<Metric>(usuallyJudgedOn);
     let isFilterOpen = $state(false); // only matters on phones
 
     const isCleared = $derived(browser && page.url.searchParams.get('filters') === 'clear');
@@ -39,31 +42,18 @@
         if (isCleared) limits = { ...none };
     });
 
-    const least = $derived([
-        ['sharpe_ratio', limits.sharpe],
-        ['calmar_ratio', limits.calmar],
-        ['max_drawdown', limits.fall && -Math.abs(limits.fall) / 100],
-        ['total_return', limits.total && limits.total / 100],
-        ['annualized_return', limits.annualized && limits.annualized / 100]
-    ] as [Figure, number | null][]);
-
-    function monthsSince(day: string) {
-        const [start, now] = [new Date(day), new Date()];
-        return (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth();
-    }
-
     const tested = $derived(Object.entries(funds).filter(([, fund]) => fund.backtest_results));
+    const total = $derived(others === 'here' ? tested.length : data.total);
+    const isUsual = $derived(judgedOn === usuallyJudgedOn && Object.entries(usual).every(([key, limit]) => limits[key as keyof Limits] === limit));
     const ranked = $derived(
         tested
-            .filter(([, { backtest_results: results }]) => {
-                const passes = least.every(([figure, limit]) => limit === null || results![`${figure}_${judgedOn}`] >= limit);
-                return passes && (limits.months === null || monthsSince(results![`start_date_${judgedOn}`]) >= limits.months);
-            })
+            .filter(([, fund]) => passes(fund.backtest_results!, limits, judgedOn))
             .sort(([, a], [, b]) => b.backtest_results![`${sort}_${metric}`] - a.backtest_results![`${sort}_${metric}`])
     );
     const ranks = $derived(new Map(ranked.map(([cik], i) => [cik, i + 1])));
 
-    const matches = ([cik, { name }]: [string, Fund]) => name.toLowerCase().includes(search.trim().toLowerCase()) || cik.includes(search.trim());
+    const matches = ([cik, { name, other_ciks = [] }]: [string, Fund]) =>
+        [name.toLowerCase(), cik, ...other_ciks].some((text) => text.includes(search.trim().toLowerCase()));
     const found = $derived(search.trim() ? ranked.filter(matches) : ranked);
 
     const PER_PAGE = 24;
@@ -117,8 +107,17 @@
             </p>
             <p class="result">
                 <span role="status">
-                    {ranked.length === tested.length ? 'All' : `${ranked.length} of`} {tested.length} funds pass this filter.
+                    {#if isUsual || others === 'here'}
+                        {ranked.length === total ? 'All' : `${ranked.length} of`} {total} funds pass this filter.
+                    {:else if others === 'loading'}
+                        Loading all {total} funds…
+                    {:else}
+                        Only the funds that pass the usual filter could be loaded.
+                    {/if}
                 </span>
+                {#if others === 'missing'}
+                    <button class="link" type="button" onclick={loadOthers}>Load the others</button>
+                {/if}
                 <button class="link toggle" type="button" aria-expanded={isFilterOpen} onclick={() => (isFilterOpen = !isFilterOpen)}>
                     {isFilterOpen ? 'Close the filter' : 'Change the filter'}
                 </button>
@@ -150,6 +149,10 @@
         {#if lastPage > 1}
             <Pages current={currentPage} last={lastPage} href={pageLink} />
         {/if}
+    {:else if others !== 'here'}
+        <div class="empty">
+            <p class="muted">{others === 'loading' ? `Loading all ${total} funds…` : 'The other funds could not be loaded.'}</p>
+        </div>
     {:else}
         {@const hidden = tested.filter(matches).length}
         <div class="empty">

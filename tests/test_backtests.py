@@ -3,12 +3,13 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
 import unittest
 from datetime import date, timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
@@ -77,11 +78,29 @@ class FilingTests(QuietTest):
         self.assertEqual(filings.parse_13f_holdings(xml, '2025-02-14', corrected=options)['cusip'].tolist(), options)
         common = xml.replace(b'<cusip>', b'<titleOfClass>COM</titleOfClass><cusip>')
         self.assertEqual(filings.parse_13f_holdings(common, '2025-02-14')['cusip'].tolist(), options)
+        # A report without any check digits: BCE in Toronto is not the only one that gets a right one then.
+        for codes, left in ((options, []), (options[:3], options[:3])):
+            text = ''.join(f'COMPANY  COM  {code[:8]}  15  100 SH  SOLE  100\n' for code in codes)
+            with self.subTest(codes=codes, width=8):
+                found = filings.parse_13f_holdings(text.encode(), '2009-02-14')
+                self.assertEqual([code[:8] for code in found['cusip']] if len(found) else [], [c[:8] for c in left])
+
+    def test_short_positions_are_left_out(self):
+        text = '''
+FREMONT GENERAL CORP      COMMON   357288109   $    368,927.00    16,900  SH  SOLE    16,900
+FRONTIER AIRLS INC NEW    COMMON   359065109   $   (273,243.42)  (27,939) SH  SOLE   (27,939)
+IMC GLOBAL INC            COMMON   449669100   $   (273,243.42)   27,939  SH  SOLE    27,939
+FRONTIER OIL CORP         COMMON   35914P105   $  3,206,505.00    72,300  SH  SOLE    72,300
+'''
+        self.assertEqual(filings.parse_13f_holdings(text.encode(), '2009-02-14')['cusip'].tolist(),
+                         ['357288109', '35914P105'])
 
     def test_options_that_say_so_in_their_name(self):
         for name, left in (('PUT - SPY 100 @ 505 EXP 04/19/2024', 0), ('PUT SPY 07/19/19 295 S&P DEPOSITORY', 0),
                            ('ASML Holdings N.V. Jan 340 Put', 0), ('CATERPILLAR INC DEL CALL', 0),
-                           ('ISHARES TR INDEX RUSSELL 2000PUT', 0),
+                           ('ISHARES TR INDEX RUSSELL 2000PUT', 0), ('TLT 10/15/2021 PUT 145', 0),
+                           ('SPY 10/19/13 P160', 0), ('CALL 100 INTEL CORP', 0), ("D CALL- QAV 100 @ 27 OCT 27'S", 0),
+                           ('PUT/SPY(SFBQC)', 0), ('CALL MO JAN 40', 0), ('DELL INC -- CALL OPTION', 0),
                            ('OPTION CARE HEALTH INC', 1), ('GLOBAL X NASD 100 COV CALL', 1), ('CALL-NET INC', 1),
                            ('Allstate Corp Pfd 6.625 Call', 1), ('BEO ENHANCED S&P COVERED CALL', 1)):
             xml = info_table(('99D7B7HG3', 15000, 100)).replace(b'>X<', f'>{name.replace("&", "&amp;")}<'.encode())
@@ -102,13 +121,46 @@ class FilingTests(QuietTest):
             with self.subTest(code=code):
                 self.assertEqual(len(filings.parse_13f_holdings(xml, '2025-02-14')), left)
 
+    def test_options_with_the_number_of_the_contracts(self):
+        rows = [('COM', '037833100', 20_000_000, 100_000), ('COM', '594918104', 40_000_000, 100_000),
+                ('CALL', '037833900', 1_000_000, 50), ('PUT', '22160K955', 900_000, 1234),
+                ('COM', '78462F953', 60_000_000, 1000)]  # no title, so nobody knows what this is
+        xml = info_table(*(row[1:] for row in rows)).decode()
+        for title, *_ in rows:
+            xml = xml.replace('</nameOfIssuer><cusip>', f'</nameOfIssuer><titleOfClass>{title}</titleOfClass><cusip>', 1)
+        self.assertEqual(filings.parse_13f_holdings(xml.encode(), '2025-02-14')['cusip'].tolist(),
+                         ['037833100', '594918104', '78462F953'])
+        # Without the contracts, the other one can be a stock in the wrong line.
+        xml = xml.replace('<value>1000000<', '<value>10000<').replace('037833900', '037833202')
+        self.assertIn('22160K955', filings.parse_13f_holdings(xml.encode(), '2025-02-14')['cusip'].tolist())
+
     def test_a_fund_that_marks_all_its_holdings_as_options_made_a_mistake(self):
-        for form, positions, left in (('13F-HR', 12, 12), ('13F-HR', 2, 0), ('13F-HR/A', 12, 0)):
-            xml = info_table(*(('037833100', 15000, 100, 'Put') for _ in range(positions)))
-            filing = {'form': form, 'filingDate': '2026-05-08', 'accessionNumber': '1', 'amendment': None, 'rows': {}}
-            with self.subTest(form=form, positions=positions), patch.object(filings, 'sec_get') as sec_get:
+        for form, positions, calls, left in (('13F-HR', 12, 0, 12), ('13F-HR', 2, 0, 0), ('13F-HR/A', 12, 0, 0),
+                                             ('13F-HR', 60, 1, 60), ('13F-HR', 12, 1, 0)):
+            xml = info_table(*(('037833100', 15000, 100, 'Call' if i < calls else 'Put') for i in range(positions)))
+            filing = {'cik': '1', 'form': form, 'filingDate': '2026-05-08', 'accessionNumber': '1', 'amendment': None,
+                      'rows': {}}
+            with (self.subTest(form=form, positions=positions, calls=calls),
+                  patch.object(filings, 'sec_get') as sec_get):
                 sec_get.return_value.content = xml
-                self.assertEqual(len(filings.download_holdings('1', filing)[0]), left)
+                found = filings.download_holdings(filing)[0]
+                self.assertEqual(len(found[found['value'] > 0]) if len(found) else 0, left)
+
+    def test_a_fund_with_nothing_but_options_has_sold_its_stocks(self):
+        xml = info_table(('78462F103', 9000, 20, 'Put'), ('037833100', 3000, 10, 'Call'))
+        text = '''FORM 13F INFORMATION TABLE VALUE TOTAL: ${total} (THOUSANDS)
+SPDR TR      UNIT SER 1  78462F103    90,000  2,000,000 SH  PUT   SOLE   2,000,000
+APPLE INC    COM         037833100    30,000  1,000,000 SH  CALL  SOLE   1,000,000
+'''.format
+        for content, whole_report, codes in ((xml, True, [filings.NO_CUSIP]), (xml, False, []), (info_table(), True, []),
+                                             (text(total='120,000').encode(), True, [filings.NO_CUSIP]),
+                                             (text(total='120,000').encode(), False, []),
+                                             # There are more positions, but they could not be read.
+                                             (text(total='250,000').encode(), True, [])):
+            with self.subTest(content=content[:60], whole_report=whole_report):
+                found = filings.parse_13f_holdings(content, '2007-02-14', whole_report)
+                self.assertEqual(found['cusip'].tolist() if len(found) else [], codes)
+                self.assertEqual(found['value'].sum() if len(found) else 0, 0)
 
     def test_a_position_listed_under_two_kinds_of_discretion(self):
         def rows(*discretion, total=''):
@@ -148,6 +200,9 @@ GENERAL MLS INC 1 COM & 1      COMMON STOCK     370334104    11475   299996 SH  
     def test_cusips_and_tickers_are_normalized(self):
         self.assertEqual(filings.normalize_cusip(' 37833100 '), '037833100')
         self.assertEqual(filings.normalize_cusip('g0176j109'), 'G0176J109')
+        self.assertEqual(filings.normalize_cusip('37O4421O5'), '370442105')
+        self.assertEqual(filings.normalize_cusip('M619IJ100'), 'M6191J100')
+        self.assertEqual(filings.normalize_cusip('9EQ0HMNO0'), '9EQ0HMNO0')  # made up, no matter how it is read
         known = {'037833100': 'AAPL', '92857W209': 'N/A', '003783310': 'N/A', '758111090': 'N/A'}
         self.assertEqual(filings.complete_cusip('003783310', known), '037833100')
         self.assertEqual(filings.complete_cusip('092857W20', known), '92857W209')
@@ -187,13 +242,13 @@ GENERAL MLS INC 1 COM & 1      COMMON STOCK     370334104    11475   299996 SH  
     def combine(self, *versions, cik='1'):
         '''[(code, number of shares, accession number)] from versions of one report. Version: (form, filing date, size,
         what it does to the one before, {code: number of shares}). The accession numbers are a, b, c...'''
-        listed = [{'form': form, 'filingDate': filed, 'size': size, 'accessionNumber': name}
+        listed = [{'cik': cik, 'form': form, 'filingDate': filed, 'size': size, 'accessionNumber': name}
                   for name, (form, filed, size, _, _) in zip('abcd', versions)]
         contents = {name: (pd.DataFrame([{'nameOfIssuer': c, 'cusip': c, 'value': n, 'shares': n}
                                          for c, n in rows.items()]), amendment)
                     for name, (_, _, _, amendment, rows) in zip('abcd', versions)}
-        with patch.object(filings, 'download_holdings', side_effect=lambda cik, f: contents[f['accessionNumber']]):
-            found = filings.combine_versions(cik, listed)
+        with patch.object(filings, 'download_holdings', side_effect=lambda f: contents[f['accessionNumber']]):
+            found = filings.combine_versions(listed)
         return sorted(zip(found['cusip'].str.lstrip('0'), found['shares'], found['accessionNumber']))
 
     def test_a_correction_replaces_the_report_if_it_is_complete_and_came_soon(self):
@@ -234,8 +289,28 @@ GENERAL MLS INC 1 COM & 1      COMMON STOCK     370334104    11475   299996 SH  
             with self.subTest(later=later):
                 self.assertEqual(self.combine(empty, *later), [used])
 
+    def test_a_fund_that_keeps_all_its_holdings_secret(self):
+        cover = '<isConfidentialOmitted>{}</isConfidentialOmitted>'.format
+        nothing = info_table((filings.NO_CUSIP, 0, 0))
+        filing = {'cik': '1', 'form': '13F-HR', 'filingDate': '2026-05-11', 'size': 4000, 'accessionNumber': 'a',
+                  'amendment': None, 'rows': {}}
+        later = {**filing, 'form': '13F-HR/A', 'filingDate': '2027-05-11', 'accessionNumber': 'b', 'amendment': 'adds'}
+        pages = {'a': cover('true').encode() + nothing, 'b': info_table(('037833100', 15000, 100))}
+        with patch.object(filings, 'sec_get', side_effect=lambda url: MagicMock(content=pages[url[-5]])):
+            self.assertIsNone(filings.combine_versions([filing]))
+            self.assertEqual(filings.combine_versions([filing, later])['accessionNumber'].tolist(), ['b'])
+            pages['a'] = cover('false').encode() + nothing
+            self.assertEqual(filings.combine_versions([filing])['cusip'].tolist(), [filings.NO_CUSIP])
+            # A small part of the portfolio is secret, and a correction without any holdings changes nothing.
+            pages['a'] = cover('true').encode() + pages['b']
+            self.assertEqual(filings.combine_versions([filing])['cusip'].tolist(), ['037833100'])
+            pages['b'] = cover('true').encode() + nothing
+            soon = {**later, 'filingDate': '2026-05-12', 'amendment': 'all'}
+            self.assertEqual(filings.combine_versions([filing, soon])['accessionNumber'].tolist(), ['a'])
+
     def test_amendments_say_what_they_do(self):
-        filing = {'form': '13F-HR/A', 'filingDate': '2011-08-10', 'accessionNumber': 'x', 'amendment': None, 'rows': {}}
+        filing = {'cik': '1', 'form': '13F-HR/A', 'filingDate': '2011-08-10', 'accessionNumber': 'x',
+                  'amendment': None, 'rows': {}}
         text = """Check here if Amendment [X]; Amendment Number: 1 This Amendment (Check only one box): [{}] is a
 restatement.\n  [{}] adds new holdings entries.
 APPLE INC   COM   037833100   3,400   10,000 SH   SOLE   10,000"""
@@ -246,18 +321,18 @@ APPLE INC   COM   037833100   3,400   10,000 SH   SOLE   10,000"""
         for content, does in cases:
             with self.subTest(content=content[:160]), patch.object(filings, 'sec_get') as get:
                 get.return_value.content = content.encode()
-                holdings, said = filings.download_holdings('1', filing)
+                holdings, said = filings.download_holdings(filing)
                 self.assertEqual((holdings['value'].tolist(), said), ([3_400_000], does))
                 for known in ('adds', 'rows', 'all'):  # from the list of corrections
-                    self.assertEqual(filings.download_holdings('1', filing | {'amendment': known})[1], known)
+                    self.assertEqual(filings.download_holdings(filing | {'amendment': known})[1], known)
 
     def test_a_row_with_the_code_of_another_security_is_corrected(self):
         xml = info_table(('037833100', 3400, 10000), ('594918104', 900, 30)).replace(b'>X<', b'>APPLE INC<', 1)
-        filing = {'form': '13F-HR', 'filingDate': '2026-08-10', 'accessionNumber': 'x', 'amendment': None,
+        filing = {'cik': '1', 'form': '13F-HR', 'filingDate': '2026-08-10', 'accessionNumber': 'x', 'amendment': None,
                   'rows': {'APPLE INC': {'cusip': '023135106', 'shares': 1000}, '594918104': {'value': 9000}}}
         with patch.object(filings, 'sec_get') as get:
             get.return_value.content = xml
-            holdings = filings.download_holdings('1', filing)[0]
+            holdings = filings.download_holdings(filing)[0]
         self.assertEqual(holdings[['cusip', 'value', 'shares']].values.tolist(),
                          [['023135106', 3400, 1000], ['594918104', 9000, 30]])
 
@@ -287,6 +362,30 @@ APPLE INC   COM   037833100   3,400   10,000 SH   SOLE   10,000"""
             self.assertEqual({report: [f['accessionNumber'] for f in versions]
                               for report, versions in filings.list_13f_reports('1').items()},
                              {'2010-06-30': ['a'], '2007-09-30': ['b'], '2004-03-31': ['c']})
+
+    def test_a_fund_that_filed_under_several_numbers(self):
+        filings.save_top_funds({'0000000001': {'name': 'X LP', 'other_ciks': ['0000000002']}, '0000000003': {}})
+        # With its new number, this fund filed its report of December again.
+        reports = {'1': {'2026-06-30': 'a', '2026-09-30': 'b', '2025-12-31': 'e'},
+                   '2': {'2025-12-31': 'c', '2026-06-30': 'd'}}
+        late = {'e': '2026-05-15'}
+
+        def answer(url):
+            page = MagicMock(content=info_table(('037833100', 15000, 100)))
+            listed = re.search(r'CIK0*(\d)\.json', url)
+            if listed:
+                rows = reports[listed[1]]
+                page.json.return_value = {'filings': {'recent': {
+                    'form': ['13F-HR'] * len(rows), 'size': [1] * len(rows), 'accessionNumber': list(rows.values()),
+                    'reportDate': list(rows), 'filingDate': [late.get(number, day) for day, number in rows.items()]}}}
+            return page
+        with patch.object(filings, 'sec_get', side_effect=answer) as get:
+            listed = filings.list_13f_reports('0000000001')
+            self.assertEqual({report: versions[0]['accessionNumber'] for report, versions in listed.items()},
+                             {'2025-12-31': 'c', '2026-06-30': 'a', '2026-09-30': 'b'})
+            for report, page in (('2025-12-31', '2/c.txt'), ('2026-09-30', '1/b.txt')):
+                filings.combine_versions(listed[report])
+                self.assertTrue(get.call_args.args[0].endswith(f'/data/{page}'))
 
     def test_a_new_fund_gets_its_whole_history_and_the_date_it_starts(self):
         reports = [str(date.today() - timedelta(days=age)) for age in (90, 180)]
@@ -454,6 +553,13 @@ class FundTests(QuietTest):
             self.run_incremental()
         pd.testing.assert_frame_equal(backtester.read_series(self.fund), truth)
 
+    def test_a_fund_whose_first_filing_was_not_out_yet_gets_its_whole_history(self):
+        self.backtest(self.fund)
+        truth = backtester.read_series(self.fund)
+        truth[:'2020-05-01'].to_csv(backtester.series_path(self.fund), index_label='date')
+        self.run_incremental()
+        pd.testing.assert_frame_equal(backtester.read_series(self.fund), truth)
+
     def test_a_fund_that_stopped_filing_is_closed(self):
         self.backtest(self.silent_fund)
         last_filed = pd.Timestamp('2021-12-31', tz='UTC') + pd.Timedelta(days=44)
@@ -469,6 +575,31 @@ class FundTests(QuietTest):
         with patch.object(incremental, 'backtest_hedge_fund', side_effect=AssertionError('started over')):
             self.run_incremental()
         pd.testing.assert_frame_equal(backtester.read_series(self.silent_fund), truth)
+
+    def test_a_fund_that_reports_no_holdings_is_in_cash(self):
+        for report, filed in (('2021-03-31', '2021-05-14'), ('2022-03-31', '2022-05-16'), ('2022-06-30', '2022-08-15')):
+            with open(f'sec/past_allocations/{self.silent_fund}/{report}.csv', 'w') as f:
+                f.write('ticker,nameOfIssuer,cusip,value,shares,allocation_percent,filingDate\n'
+                        f'N/A,NONE,000000000,0.0,0,,{filed}\n')
+        self.backtest(self.fund)
+        self.backtest(self.silent_fund)
+        truth = backtester.read_series(self.silent_fund)
+        copied, original = (truth[f'PortfolioValue_{name}'].dropna() for name in ('copy', 'fund'))
+        for series, start, end, last in ((copied, '2021-05-14', '2021-08-13', '2022-05-16'),
+                                         (original, '2021-03-31', '2021-06-30', '2022-03-31')):
+            with self.subTest(start=start):
+                self.assertEqual(series[start:end].nunique(), 1)
+                self.assertTrue((series[:start].diff().dropna() != 0).all())
+                self.assertTrue((series[end:].diff().dropna()[1:] != 0).all())
+                self.assertEqual(f'{series.index[-1]:%Y-%m-%d}', last)
+        for known in ('2021-05-10', '2021-07-01', '2021-10-01', '2022-04-15', '2022-05-10'):
+            truth[:known].to_csv(backtester.series_path(self.silent_fund), index_label='date')
+            with self.subTest(known=known), \
+                    patch.object(incremental, 'backtest_hedge_fund', side_effect=AssertionError('started over')):
+                self.run_incremental()
+                updated = backtester.read_series(self.silent_fund)
+                self.assertTrue(updated.index.equals(truth.index))
+                self.assertLess(float((updated / truth - 1).abs().max().max()), 1e-6)
 
     def test_a_fund_starts_over_after_a_long_hole(self):
         self.backtest(self.silent_fund)
@@ -598,6 +729,45 @@ class BenchmarkTests(QuietTest):
         with open(data_downloader.BENCHMARK_PATH) as f:
             self.assertEqual(f.read().splitlines(), ['date,SP500_total_return', f'{days[0]:%Y-%m-%d},100.00',
                                                      f'{days[1]:%Y-%m-%d},101.00'])
+
+
+class PriceTests(unittest.TestCase):
+    def test_splits_that_yahoo_did_not_apply_everywhere(self):
+        days = pd.DatetimeIndex(['2025-12-30', '2025-12-31', '2026-01-02', '2026-10-13', '2026-10-14'],
+                                tz='America/New_York')
+        for split, prices, expected in (
+                (1 / 20, [1.43, 1.39, 28, 13.2, 12.6], [28.6, 27.8, 28, 13.2, 12.6]),
+                (2, [99, 100, 51, 60, 61], [49.5, 50, 51, 60, 61]),
+                (1 / 20, [28.6, 27.8, 28, 13.2, 12.6], [28.6, 27.8, 28, 13.2, 12.6]),  # applied everywhere
+                (1 / 20, [5.1, 5, 35, 13.2, 12.6], [5.1, 5, 35, 13.2, 12.6]),  # good news on the first day
+                (1 / 25, [0.14, 0.13, 0.13, 0.131, 2.54], [3.5, 3.25, 3.25, 3.275, 2.54]),
+                (1 / 25, [0.14, 0.13, 0.13, 2.7, 2.54], [3.5, 3.25, 3.25, 2.7, 2.54]),  # a day too early
+                (2, [99, 100, 101, 100, 52], [99, 100, 101, 100, 52]),  # bad news
+                (0, [1.43, 1.39, 28, 13.2, 12.6], [1.43, 1.39, 28, 13.2, 12.6])):
+            answer = pd.DataFrame({'Close': prices, 'Stock Splits': [0, 0, 0, 0, split]}, index=days)
+            with self.subTest(split=split, prices=prices), patch.object(data_downloader.yf, 'Ticker') as ticker:
+                ticker.return_value.history.return_value = answer
+                closes = data_downloader._closes_for('SKIN', '1999-01-01', None, MagicMock(), print)
+                np.testing.assert_allclose(closes, expected)
+                self.assertEqual((closes.name, closes.index[2]), ('SKIN', pd.Timestamp('2026-01-02')))
+
+
+    def test_split_days_without_the_split(self):
+        days = pd.bdate_range('2024-06-17', periods=9, tz='America/New_York')
+        normal = [17.5, 17, 16.8, 16.6, 16.1, 16, 15.9, 16.5, 16.4]
+        for wrong in ([4], [4, 5, 6], []):
+            prices = [price / 12 if n in wrong else price for n, price in enumerate(normal)]
+            data = pd.DataFrame({'Close': prices, 'Stock Splits': [0, 0, 0, 0, 1 / 12, 0, 0, 0, 0]}, index=days)
+            with self.subTest(wrong=wrong), patch.object(data_downloader.yf, 'Ticker') as ticker:
+                ticker.return_value.history.return_value = data
+                closes = data_downloader._closes_for('TECX', '1999-01-01', None, MagicMock(), print)
+                np.testing.assert_allclose(closes, normal)
+        # MicroCloud Hologram did rise twelvefold three days after its split.
+        data['Close'] = [1656, 1608, 1544, 1464, 1360, 1208, 1250, 14400, 22960]
+        with patch.object(data_downloader.yf, 'Ticker') as ticker:
+            ticker.return_value.history.return_value = data
+            closes = data_downloader._closes_for('HOLO', '1999-01-01', None, MagicMock(), print)
+        np.testing.assert_allclose(closes, data['Close'])
 
 
 class WalkForwardTests(unittest.TestCase):

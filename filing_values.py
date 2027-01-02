@@ -3,9 +3,9 @@ Repairs values in the stored filings that cannot be right.
 
 Funds make typing mistakes: a digit too many, or one value in dollars in a table in thousands. That
 position then looks 10 or 1,000 times as large as it is, which is enough to make it most of the
-portfolio. Other values lost their first digit. A few funds also filed the values in the place of the
-numbers of shares. The other funds that hold the same securities show what they cost at the end of
-the quarter.
+portfolio. Other values lost their first digit. Some whole tables are not in dollars, and a few funds
+filed the values in the place of the numbers of shares. The other funds that hold the same securities
+show what they cost at the end of the quarter.
 
 A value that does not fit the number of shares can still be right. Some funds file a holding under the
 code of another security, or with the number of shares before a split, or they do not give the face
@@ -31,12 +31,18 @@ SAME = np.log(1.25)
 EXACT, EXACT_BOND = 0.03, 0.08
 # If only the first digit of a value is missing, the other digits show the price of a stock to the cent.
 EXACT_DIGITS = 0.0003
+# On the price of a share at the end of a quarter, the funds agree better.
+EXACT_PRICE = 0.02
 # Hardly any share costs more than 1,000 dollars. Above that, 3 times the price of the other funds is a mistake.
 EXPENSIVE, TOO_EXPENSIVE = np.log(1000), np.log(3)
+# Shares whose codes look like those of bonds.
+NO_BONDS = ('00B', '46432F', '46434V', '46435G', '46435U')
 # The class A share of Berkshire Hathaway does cost more, and funds mix up the codes of the classes.
 BERKSHIRE = ('084670', '084990175')
 # Mistakes that move less than this share of the portfolio stay as they were filed.
 MIN_EFFECT = 0.01
+# Only who has more than $100 million must file. Later, a fund can hold less, but hardly anything below this.
+SMALLEST = 2_000_000
 A_QUARTER_AGO = pd.Timedelta(days=200)
 # These numbers are not the number of shares: a tenth of it (RBS, when it took Citizens Financial public), the face
 # value of preferred shares (Invesco), shares traded in Tokyo at 1,000 times the price, a hundredth of the face value.
@@ -54,9 +60,9 @@ def _read(path):
 def _bonds(rows):
     '''Is a security a bond? Then the code has a letter in its last part, and the "shares" are its face value.
 
-    00B3BQMF6 is the code of a share in London, B3BQMF6.
+    00B3BQMF6 is the code of a share in London, B3BQMF6, and BlackRock has run out of numbers for its ETFs.
     '''
-    return rows.index.str[6:8].str.contains('[A-Z]') & ~rows.index.str.startswith('00B')
+    return rows.index.str[6:8].str.contains('[A-Z]') & ~rows.index.str.startswith(NO_BONDS)
 
 
 def _prices(rows):
@@ -101,14 +107,48 @@ def _unit(error):
     return unit, ((known - unit).abs() < SAME).mean()
 
 
-def _swapped(rows, prices):
-    '''The filing with value and number of shares swapped if only then the prices fit, or None.'''
+def _unit_of_shares(error, bonds):
+    '''The same according to the shares, if there are enough: some funds give the prices of bonds in percent.'''
+    return _unit(error[~bonds] if np.isfinite(error[~bonds]).sum() >= 3 else error)
+
+
+def _mixed_up(rows, prices):
+    '''What is wrong with the columns of a filing, and a function that puts them right, or None.
+
+    Some funds swap the value and the number of shares, others file the price in the place of the value. That is only
+    sure if the prices fit then, and did not before.
+    '''
     with np.errstate(divide='ignore', invalid='ignore'):
-        price, known = np.log(rows['value'] / rows['shares']), np.log(prices.reindex(rows.index))
-    unit, fits = _unit(-price - known)
-    if fits < 0.8 or _unit(price - known)[1] > 0.5 or np.isfinite(price - known).sum() < 5:
+        value, shares, price = np.log(rows['value']), np.log(rows['shares']), np.log(prices.reindex(rows.index))
+    known = np.isfinite(value - shares - price)
+    if known.sum() < 3 or _unit(value - shares - price)[1] > 0.5:
         return None
-    return pd.DataFrame({'value': rows['shares'], 'shares': rows['value'] * np.exp(unit)})
+    unit, fits = _unit(shares - value - price)
+    if fits >= 0.8 and known.sum() >= 5:
+        # Only funds with more than 100 million dollars have to file, so less than 10 million are thousands.
+        dollars = 1000 if rows['shares'].sum() < 1e7 else 1
+        return 'value and number of shares were swapped', lambda table: table.assign(
+            value=table['shares'] * dollars, shares=table['value'] * np.exp(unit) * dollars)
+    for unit in np.log([1, 1000, 1e6]):
+        if ((value - price - unit)[known].abs() < EXACT_PRICE).mean() > 0.7:
+            return 'it had the prices in the place of the values', lambda table: table.assign(
+                value=table['value'] / np.exp(unit) * table['shares'])
+    return None
+
+
+def _to_dollars(rows, prices):
+    '''What to multiply the values with. Some funds did not file in the unit that the SEC asks for, and a filing with
+    many warrants for a few cents looks as if it were in thousands. Only 1,000 times too much is the unit: a tenth can
+    also be the number of shares, and a thousandth the face value of bonds. And if next to nothing would be left, the
+    values are right and the numbers of shares are in thousands.'''
+    with np.errstate(divide='ignore', invalid='ignore'):
+        error = np.log(rows['value'] / rows['shares'] / prices.reindex(rows.index))[~_bonds(rows)]
+    unit, fits = _unit(error)
+    thousands = round(unit / np.log(1000))
+    sure = fits >= 0.7 and abs(unit - thousands * np.log(1000)) < (
+        SAME if np.isfinite(error).sum() >= 5 else EXACT_PRICE)
+    factor = 1000.0 ** -thousands if sure else 1
+    return factor if factor >= 1 or rows['value'].sum() * factor > SMALLEST else 1
 
 
 def _zeros(error, tolerance):
@@ -129,6 +169,9 @@ def _zeros_too_many(rows, bonds, filed, error, number_fits):
     values, others, face_values = rows['value'], rows['value'][~bonds], rows['shares'] % 1000 == 0
     tolerance = np.where(face_values, SAME, EXACT_BOND)
     zeros, right = _zeros(error, tolerance), error.abs() < tolerance
+    if (zeros == 3).sum() > right.sum():  # this fund gives all its face values in thousands
+        filed, error = filed - np.log(1000), error - np.log(1000)
+        zeros, right = _zeros(error, tolerance), error.abs() < tolerance
     remove, half = pd.Series(0, rows.index), error.notna().sum() / 2
     if (error.notna() & ~right & (zeros == 0)).sum() > half:  # the numbers are not face values at all
         return remove
@@ -167,28 +210,32 @@ def _prices_in_percent(rows, bonds, filed, error, number_fits, prices):
     return percent
 
 
-def repaired_values(rows, prices, earlier=None, prices_then=None):
+def repaired_values(rows, prices, earlier=None, prices_then=None, factor=1):
     '''The values of a filing, with the ones replaced that cannot be right.
 
     rows, earlier: value and number of shares per CUSIP in this filing and in the one before.
     prices, prices_then: price per CUSIP according to the other funds, now and at the date of the one before.
+    factor: what the values were multiplied with to have them in dollars.
     '''
     values, shares = rows['value'].astype(float), rows['shares'].where(rows['shares'] > 0).astype(float)
     bonds, nothing = _bonds(rows), pd.Series(np.nan, rows.index)
-    held = own = then = nothing
+    held = own = then = rise = nothing
     if earlier is not None:
         held = earlier['shares'].where(earlier['shares'] > 0).reindex(rows.index).astype(float)
+        rise = (values / earlier['value'].where(earlier['value'] > 0).reindex(rows.index)).where(values > 0)
         own = _prices(earlier).reindex(rows.index)
         then = nothing if prices_then is None else prices_then.reindex(rows.index)
     with np.errstate(divide='ignore', invalid='ignore'):
         filed, price, own, then = (np.log(p) for p in (values / shares, prices.reindex(rows.index), own, then))
         # The prices of the shares show in which unit the fund files.
         error = filed - price
-        unit, fits = _unit(error[~bonds] if np.isfinite(error[~bonds]).sum() >= 3 else error)
+        unit, fits = _unit_of_shares(error, bonds)
         # If most prices are wrong, the numbers of shares are, and the values are all there is.
         if fits < 0.7:
             return values
         filed -= unit
+        unit_then, fits_then = _unit_of_shares(own - then, bonds)
+        own = own - unit_then if fits_then >= 0.7 else own
         # What only this fund holds should cost about as much as it did in its last filing.
         alone, price = price.isna(), price.fillna(own)
         error, error_then = filed - price, (own - then).fillna(own - price)
@@ -202,23 +249,34 @@ def repaired_values(rows, prices, earlier=None, prices_then=None):
         split = was_right & unchanged & ~(np.log(shares / held) > TOLERANCE / 2)
         # A price that was wrong before by any other factor is the right price of another security.
         typing_mistake = (zeros > 0) & ~split & (own.isna() | was_right | (_zeros(error_then, EXACT) > 0))
+        # The price of a share that nobody else holds can rise tenfold, and one without a market is often a guess.
+        typing_mistake &= ~alone | (zeros > 1) & (from_shares < SAME) & (price > np.log(0.01))
         # If a fund leaves out the number of shares, the price is too high as well, but the position is not.
         known_number = values * np.exp(-error / 2) > values.median()
         too_expensive = (filed > EXPENSIVE) & (error > TOO_EXPENSIVE) & ~split & ~alone & known_number
         mistake = (typing_mistake | too_expensive) & ~rows.index.str.startswith(BERKSHIRE)
         too_high = ~bonds & (mistake | steady & (error > TOLERANCE)) & ~(from_value < from_shares)
-        # A value that is too low does little harm, and it may be the number of shares that is wrong.
-        too_low = (error < -TOLERANCE) & (_zeros(error, SAME) < 0) & steady | (values == 0) & held.notna()
-        number_fits = np.sign(from_value - from_shares).where(was_right, 0)
         right = shares * np.exp(price + unit)
+        # A value that is too low does little harm, and it may be the number of shares that is wrong.
+        too_low = (error < -TOLERANCE) & (_zeros(error, SAME) < 0) & steady | (values == 0) & held.notna() & ~alone
+        # But nobody has a hundredth of a number by accident, and some values are in dollars unlike the rest.
+        hundredth = (_zeros(error, EXACT) < -1) & was_right & (from_shares < TOLERANCE)
+        in_dollars = (abs(unit - np.log(factor)) > TOLERANCE) & (error + unit - np.log(factor)).abs().lt(EXACT_PRICE) & (
+            price < EXPENSIVE) & (np.isfinite(error[~bonds & ~alone]).sum() >= 3)
+        too_low |= (hundredth | in_dollars) & ~bonds & ~alone & (right < 10 * values.max())
+        number_fits = np.sign(from_value - from_shares).where(was_right, 0)
         # Or the first digit is missing: 1,782,817,546 instead of 11,782,817,546.
         place = 10 ** (np.floor(np.log10(values)) + 1)
         digit = ((right - values) / place).round()
         no_first_digit = digit.between(1, 9) & ((values + digit * place) / right - 1).abs().lt(EXACT_DIGITS)
         bond_error = error.where(bonds & ~alone)
-        in_percent = _prices_in_percent(rows, bonds, filed, bond_error, number_fits, prices)
+        too_large = _prices_in_percent(rows, bonds, filed, bond_error, number_fits, prices)
+        # A face value in thousands makes the price look 1,000 times too high, but it does not raise the value and make
+        # it by far the largest.
+        too_large |= (_zeros(bond_error, SAME) == 3) & (from_shares < SAME) & (
+            values > 2 * values.nlargest(2).min()) & (np.log(rise / rise.median() / 1000).abs() < np.log(2))
         values = values / 10.0 ** _zeros_too_many(rows, bonds, filed, bond_error, number_fits)
-        values = values.mask(in_percent, (values / 100).where(alone, right))
+        values = values.mask(too_large, (values / 100).where(alone, right))
         return values.mask(too_high | too_low | no_first_digit & ~bonds & ~alone, right).fillna(rows['value'])
 
 
@@ -234,25 +292,26 @@ def _repair(job):
     path, earlier, rows, prices, prices_then = job
     if rows['value'].sum() <= 0:
         return None
-    swapped = _swapped(rows, prices)
-    if swapped is not None:
+    mixed_up, factor, whole = _mixed_up(rows, prices), _to_dollars(rows, prices), None
+    if mixed_up or factor != 1:
         stored = pd.read_csv(path, dtype={'cusip': str, 'ticker': str}, keep_default_na=False)
-        per_value = swapped['shares'].sum() / rows['value'].sum()
-        stored['value'], stored['shares'] = stored['shares'], stored['value'] * per_value
-        _write(stored, path)
-        rows = swapped
-    values = repaired_values(rows, prices, _read(earlier) if earlier else None, prices_then)
+        mistake, put_right = mixed_up or (
+            'it was not in dollars', lambda table: table.assign(value=table['value'] * factor))
+        _write(put_right(stored), path)
+        rows, whole = put_right(rows), f'the whole filing: {mistake}'
+    values = repaired_values(rows, prices, _read(earlier) if earlier else None, prices_then, factor)
     for cik, cusip in RIGHT_VALUES:
         if cik in path and cusip in rows.index:
             values[cusip] = rows['value'][cusip]
     effect = (values / values.sum() - rows['value'] / rows['value'].sum()).abs()
     if effect.sum() / 2 < MIN_EFFECT:
-        return None if swapped is None else 'the whole filing: value and number of shares were swapped'
+        return whole
     stored = pd.read_csv(path, dtype={'cusip': str, 'ticker': str}, keep_default_na=False)
     cusip = stored['cusip'].map(normalize_cusip)
     factor = cusip.map(values / rows['value'].where(rows['value'] > 0))
     missing = factor.isna() & ~cusip.duplicated()  # the value was zero
-    stored['value'] = (stored['value'] * factor).where(factor.notna(), cusip.map(values).where(missing)).fillna(0)
+    right = (stored['value'] * factor).where(factor.notna(), cusip.map(values).where(missing)).fillna(0)
+    stored['value'] = right.where(cusip.isin(values.index), stored['value'])  # a position can lack its code
     worst = (values - rows['value']).abs().idxmax()
     line = (f"{stored['nameOfIssuer'][cusip == worst].iloc[0]} ({worst}) "
             f"from {rows['value'][worst]:,.0f} to {values[worst]:,.0f}")

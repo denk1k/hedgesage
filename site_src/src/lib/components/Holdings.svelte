@@ -69,57 +69,62 @@
     <p class="muted">
         {#if holdings}
             <span>
-                {formatMoney(total)} in {rows.length.toLocaleString('en-US')}
-                {rows.length === 1 ? 'position' : 'positions'}{#if reported}{' '}on {formatDate(reported)}{/if}.
+                {#if rows.length}
+                    {formatMoney(total)} in {rows.length.toLocaleString('en-US')} {rows.length === 1 ? 'position' : 'positions'}
+                {:else}
+                    No stocks or bonds
+                {/if}{#if reported}{' '}on {formatDate(reported)}{/if}.
             </span>
         {:else}
             Loading the holdings…
         {/if}
         <span>{@render children?.()}</span>
     </p>
-    <table class:compact>
-        <thead>
-            <tr>
-                {#each columns as { key, label }}
-                    {#if compact}
-                        <th class={key}>{label}</th>
-                    {:else}
-                        <th class={key} aria-sort={key === sortedBy ? (ascending ? 'ascending' : 'descending') : undefined}>
-                            <button type="button" onclick={() => sortBy(key)}>
-                                {label}
-                                {#if key === sortedBy}
-                                    {#if ascending}<ArrowUp size={14} />{:else}<ArrowDown size={14} />{/if}
-                                {/if}
-                            </button>
-                        </th>
-                    {/if}
-                {/each}
-            </tr>
-        </thead>
-        <tbody>
-            {#each rows.slice(0, shown) as row}
+    {#if !holdings || rows.length}
+        <table class:compact>
+            <thead>
                 <tr>
-                    <th scope="row" class="ticker">{row.ticker || 'N/A'}</th>
-                    <td class="nameOfIssuer">{row.nameOfIssuer}</td>
-                    <td class="allocation_percent">
-                        <span class="bar" style:--length={row.allocation_percent / largest}></span>
-                        {formatPercent(row.allocation_percent / 100, 2)}
-                    </td>
-                    {#if !compact}
-                        <td class="value">
-                            <span class="full">${row.value.toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
-                            <span class="short">{formatMoney(row.value)}</span>
-                        </td>
-                        <td class="shares">{row.shares.toLocaleString('en-US')}</td>
-                    {/if}
+                    {#each columns as { key, label }}
+                        {#if compact}
+                            <th class={key}>{label}</th>
+                        {:else}
+                            <th class={key} aria-sort={key === sortedBy ? (ascending ? 'ascending' : 'descending') : undefined}>
+                                <button type="button" onclick={() => sortBy(key)}>
+                                    {label}
+                                    {#if key === sortedBy}
+                                        {#if ascending}<ArrowUp size={14} />{:else}<ArrowDown size={14} />{/if}
+                                    {/if}
+                                </button>
+                            </th>
+                        {/if}
+                    {/each}
                 </tr>
-            {:else}
-                {#each holdings ? [] : Array(6) as _}
-                    <tr aria-hidden="true">{#each columns as { key }}<td class={key}>&nbsp;</td>{/each}</tr>
+            </thead>
+            <tbody>
+                {#each rows.slice(0, shown) as row}
+                    <tr>
+                        <th scope="row" class="ticker">{row.ticker || 'N/A'}</th>
+                        <td class="nameOfIssuer">{row.nameOfIssuer}</td>
+                        <td class="allocation_percent">
+                            <span class="bar" style:--length={row.allocation_percent / largest}></span>
+                            {formatPercent(row.allocation_percent / 100, 2)}
+                        </td>
+                        {#if !compact}
+                            <td class="value">
+                                <span class="full">${row.value.toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
+                                <span class="short">{formatMoney(row.value)}</span>
+                            </td>
+                            <td class="shares">{row.shares.toLocaleString('en-US')}</td>
+                        {/if}
+                    </tr>
+                {:else}
+                    {#each Array(6) as _}
+                        <tr aria-hidden="true">{#each columns as { key }}<td class={key}>&nbsp;</td>{/each}</tr>
+                    {/each}
                 {/each}
-            {/each}
-        </tbody>
-    </table>
+            </tbody>
+        </table>
+    {/if}
     {#if rows.length > shown}
         <p class="more">
             {#if compact}

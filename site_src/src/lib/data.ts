@@ -12,12 +12,18 @@ async function load(path: string, signal?: AbortSignal): Promise<Response> {
 export const loadJson = async (path: string) => (await load(path)).json();
 export const loadText = async (path: string, signal?: AbortSignal) => (await load(path, signal)).text();
 
-export type Fund = { name: string; earliest_filing_date: string | null; backtest_results?: Record<string, any> };
+export type Fund = {
+    name: string;
+    /** More numbers of the same fund at the SEC */
+    other_ciks?: string[];
+    earliest_filing_date?: string | null;
+    backtest_results?: Record<string, any>;
+};
 
-let funds: Promise<Record<string, Fund>> | undefined;
-/** All funds with their results, loaded once per visit. */
-export function loadFunds() {
-    funds ??= loadJson('top_funds.json').catch((e) => {
+let funds: Promise<[Record<string, Fund>, Record<string, any>]> | undefined;
+/** All funds with their results, and the dates of their reports, loaded once per visit. */
+export function loadFundsAndMeta() {
+    funds ??= Promise.all([loadJson('top_funds.json'), loadJson('sec/allocations_meta.json')]).catch((e) => {
         funds = undefined; // so the next call tries again
         throw e;
     });
@@ -75,15 +81,17 @@ export type Holding = {
     allocation_percent: number;
 };
 
-/** The latest reported holdings of a fund, largest first. */
+/** The latest reported holdings of a fund, largest first. A fund without any files one row with a value of 0. */
 export const loadHoldings = async (cik: string): Promise<Holding[]> =>
-    parseCsv(await loadText(`sec/allocations/${cik}.csv`)).map((row) => ({
-        ticker: row.ticker,
-        nameOfIssuer: row.nameOfIssuer,
-        value: +row.value,
-        shares: +row.shares,
-        allocation_percent: +row.allocation_percent
-    }));
+    parseCsv(await loadText(`sec/allocations/${cik}.csv`))
+        .map((row) => ({
+            ticker: row.ticker,
+            nameOfIssuer: row.nameOfIssuer,
+            value: +row.value,
+            shares: +row.shares,
+            allocation_percent: +row.allocation_percent
+        }))
+        .filter((row, _, { length }) => length > 1 || row.value > 0);
 
 /** Dates are midnight UTC, so without a time zone they show as the day before in America. */
 export const formatDate = (date: Date | string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }) =>

@@ -9,14 +9,13 @@ in backtester.py.
 '''
 import argparse
 import concurrent.futures
-import json
 import os
 
 from backtester import (BACKTESTS_DIR, backtest_hedge_fund, load_prices, read_filings, read_series,
                         tickers_in)
 from data_downloader import download_price_history
-from fetch_hedge_fund_allocations import (TOP_FUNDS_PATH, fetch_all_past_allocations, load_cusip_ct,
-                                          save_cusip_ct, stored_reports)
+from fetch_hedge_fund_allocations import (fetch_all_past_allocations, load_cusip_ct, load_top_funds, save_cusip_ct,
+                                          save_top_funds, stored_reports)
 from filing_prices import quarter_end_prices, unusable_tickers
 from runner_do_point_in_time_backtests import main as build_walk_forward
 
@@ -59,8 +58,7 @@ def write_charts(ciks):
 
 
 def run_all_backtests(charts=False):
-    with open(TOP_FUNDS_PATH) as f:
-        ciks = list(json.load(f))
+    ciks = list(load_top_funds())
     # One after the other, because the SEC limits requests per address.
     for cik in ciks:
         if not stored_reports(cik):
@@ -80,12 +78,10 @@ def run_all_backtests(charts=False):
         save_cusip_ct(table)
     results = _in_parallel(_backtest, ciks, 'backtested', table, quarterly, prices)
     results = {cik: result for cik, result in results.items() if result}
-    with open(TOP_FUNDS_PATH) as f:
-        top_funds = json.load(f)
+    top_funds = load_top_funds()
     for cik, result in results.items():
         top_funds[cik]['backtest_results'] = result
-    with open(TOP_FUNDS_PATH, 'w') as f:
-        json.dump(top_funds, f, indent=4)
+    save_top_funds(top_funds)
     if charts:
         write_charts(results)
 

@@ -18,12 +18,12 @@
   "end_date": "2026-12-31",
   "backtest_results": {
     "start_date": "2019-02-15",
-    "final_portfolio_value": 2799046.978366386,
-    "total_return": 1.7990469783663863,
-    "annualized_return": 0.13964603264749775,
-    "sharpe_ratio": 0.7366398336320553,
-    "max_drawdown": -0.33723410947118704,
-    "calmar_ratio": 0.41409225438813146
+    "final_portfolio_value": 2546257.8544940143,
+    "total_return": 1.546257854494014,
+    "annualized_return": 0.12602833788277312,
+    "sharpe_ratio": 0.698635720651465,
+    "max_drawdown": -0.34578321930343325,
+    "calmar_ratio": 0.3644721052012075
   },
   "benchmark_results": {
     "start_date": "2019-02-15",
@@ -35,105 +35,105 @@
     "calmar_ratio": 0.4363720795324589
   },
   "num_rebalances": 32,
-  "num_funds_screened": 583,
+  "num_funds_screened": 3065,
   "windows": [
     {
       "date": "2019-02-15",
       "end_date": "2019-05-15",
       "value_start": 1000000.0,
-      "value_end": 1046817.84,
-      "num_qualified": 13,
+      "value_end": 1050461.37,
+      "num_qualified": 19,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.130285,
-          "sharpe": 1.1993,
-          "value_start": 130285.02,
-          "value_end": 139617.42,
+          "weight": 0.127921,
+          "sharpe": 1.2009,
+          "value_start": 127921.26,
+          "value_end": 137084.34,
           "fund_return": 0.071631
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.113179,
-          "sharpe": 1.0418,
-          "value_start": 113178.87,
-          "value_end": 120504.48,
-          "fund_return": 0.064726
+          "weight": 0.11064,
+          "sharpe": 1.0387,
+          "value_start": 110640.23,
+          "value_end": 117801.62,
+          "fund_return": 0.064727
+        },
+        {
+          "cik": "0000905790",
+          "name": "Onex Canada Asset Management Inc.",
+          "weight": 0.110118,
+          "sharpe": 1.0338,
+          "value_start": 110118.23,
+          "value_end": 115409.61,
+          "fund_return": 0.048052
         },
         {
           "cik": "0001454424",
           "name": "ARCHON PARTNERS LLC",
-          "weight": 0.10334,
-          "sharpe": 0.9513,
-          "value_start": 103339.85,
-          "value_end": 109398.94,
+          "weight": 0.099336,
+          "sharpe": 0.9326,
+          "value_start": 99335.96,
+          "value_end": 105160.28,
           "fund_return": 0.058633
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.102373,
-          "sharpe": 0.9424,
-          "value_start": 102372.8,
-          "value_end": 108347.13,
-          "fund_return": 0.058359
         },
         {
           "cik": "0001082917",
           "name": "GW&K INVESTMENT MANAGEMENT, LLC",
-          "weight": 0.099633,
-          "sharpe": 0.9171,
-          "value_start": 99633.24,
-          "value_end": 102065.96,
+          "weight": 0.097625,
+          "sharpe": 0.9165,
+          "value_start": 97625.38,
+          "value_end": 100009.07,
           "fund_return": 0.024417
         },
         {
           "cik": "0001455176",
           "name": "BIONDO INVESTMENT ADVISORS, LLC",
-          "weight": 0.09695,
-          "sharpe": 0.8924,
-          "value_start": 96949.69,
-          "value_end": 99019.71,
-          "fund_return": 0.021352
+          "weight": 0.095078,
+          "sharpe": 0.8926,
+          "value_start": 95078.02,
+          "value_end": 97108.06,
+          "fund_return": 0.021351
+        },
+        {
+          "cik": "0001425294",
+          "name": "White Elm Capital, LLC",
+          "weight": 0.094755,
+          "sharpe": 0.8896,
+          "value_start": 94754.72,
+          "value_end": 101854.25,
+          "fund_return": 0.074925
         },
         {
           "cik": "0001455258",
           "name": "CALAMOS WEALTH MANAGEMENT LLC",
-          "weight": 0.096584,
-          "sharpe": 0.8891,
-          "value_start": 96584.36,
-          "value_end": 100354.53,
+          "weight": 0.094589,
+          "sharpe": 0.888,
+          "value_start": 94589.42,
+          "value_end": 98281.71,
           "fund_return": 0.039035
         },
         {
-          "cik": "0001039765",
-          "name": "ING GROEP NV",
-          "weight": 0.088143,
-          "sharpe": 0.8114,
-          "value_start": 88143.3,
-          "value_end": 91489.99,
-          "fund_return": 0.037969
+          "cik": "0001454423",
+          "name": "Gabalex Capital Management LLC",
+          "weight": 0.085104,
+          "sharpe": 0.799,
+          "value_start": 85103.74,
+          "value_end": 89958.09,
+          "fund_return": 0.05704
         },
         {
           "cik": "0001441689",
           "name": "KOREA INVESTMENT CORP",
-          "weight": 0.08644,
-          "sharpe": 0.7957,
-          "value_start": 86439.79,
-          "value_end": 89450.89,
-          "fund_return": 0.034835
-        },
-        {
-          "cik": "0001445893",
-          "name": "CTC LLC",
-          "weight": 0.083073,
-          "sharpe": 0.7647,
-          "value_start": 83073.08,
-          "value_end": 86568.79,
-          "fund_return": 0.04208
+          "weight": 0.084833,
+          "sharpe": 0.7964,
+          "value_start": 84833.04,
+          "value_end": 87794.32,
+          "fund_return": 0.034907
         }
       ],
       "benchmark_return": 0.032209
@@ -141,100 +141,100 @@
     {
       "date": "2019-05-15",
       "end_date": "2019-08-15",
-      "value_start": 1046817.84,
-      "value_end": 1057832.78,
-      "num_qualified": 15,
+      "value_start": 1050461.37,
+      "value_end": 1063423.06,
+      "num_qualified": 19,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.129841,
-          "sharpe": 1.2175,
-          "value_start": 135919.38,
-          "value_end": 142843.52,
+          "weight": 0.127711,
+          "sharpe": 1.2191,
+          "value_start": 134155.6,
+          "value_end": 140989.88,
           "fund_return": 0.050943
+        },
+        {
+          "cik": "0000905790",
+          "name": "Onex Canada Asset Management Inc.",
+          "weight": 0.109848,
+          "sharpe": 1.0486,
+          "value_start": 115390.62,
+          "value_end": 116571.39,
+          "fund_return": 0.010233
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.111981,
-          "sharpe": 1.05,
-          "value_start": 117223.67,
-          "value_end": 121176.58,
+          "weight": 0.109678,
+          "sharpe": 1.0469,
+          "value_start": 115212.33,
+          "value_end": 119097.43,
           "fund_return": 0.033721
         },
         {
           "cik": "0001454424",
           "name": "ARCHON PARTNERS LLC",
-          "weight": 0.10342,
-          "sharpe": 0.9697,
-          "value_start": 108261.87,
-          "value_end": 111182.9,
+          "weight": 0.09966,
+          "sharpe": 0.9513,
+          "value_start": 104688.79,
+          "value_end": 107513.42,
           "fund_return": 0.026981
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.102389,
-          "sharpe": 0.9601,
-          "value_start": 107183.1,
-          "value_end": 106222.32,
-          "fund_return": -0.008964
         },
         {
           "cik": "0001082917",
           "name": "GW&K INVESTMENT MANAGEMENT, LLC",
-          "weight": 0.097657,
-          "sharpe": 0.9157,
-          "value_start": 102229.04,
-          "value_end": 102538.55,
+          "weight": 0.095864,
+          "sharpe": 0.9151,
+          "value_start": 100701.67,
+          "value_end": 101006.56,
           "fund_return": 0.003028
+        },
+        {
+          "cik": "0001425294",
+          "name": "White Elm Capital, LLC",
+          "weight": 0.095575,
+          "sharpe": 0.9123,
+          "value_start": 100397.56,
+          "value_end": 100384.02,
+          "fund_return": -0.000135
         },
         {
           "cik": "0001455258",
           "name": "CALAMOS WEALTH MANAGEMENT LLC",
-          "weight": 0.096145,
-          "sharpe": 0.9015,
-          "value_start": 100645.8,
-          "value_end": 101351.48,
-          "fund_return": 0.007012
+          "weight": 0.094334,
+          "sharpe": 0.9005,
+          "value_start": 99093.89,
+          "value_end": 99788.67,
+          "fund_return": 0.007011
         },
         {
           "cik": "0001455176",
           "name": "BIONDO INVESTMENT ADVISORS, LLC",
-          "weight": 0.094874,
-          "sharpe": 0.8896,
-          "value_start": 99316.24,
-          "value_end": 98179.56,
+          "weight": 0.093212,
+          "sharpe": 0.8898,
+          "value_start": 97915.65,
+          "value_end": 96795.01,
           "fund_return": -0.011445
         },
         {
           "cik": "0001462284",
           "name": "RAYMOND JAMES FINANCIAL SERVICES ADVISORS, INC.",
-          "weight": 0.090113,
-          "sharpe": 0.8449,
-          "value_start": 94331.52,
-          "value_end": 94185.47,
-          "fund_return": -0.001548
+          "weight": 0.088418,
+          "sharpe": 0.844,
+          "value_start": 92880.01,
+          "value_end": 92736.34,
+          "fund_return": -0.001547
         },
         {
-          "cik": "0001039765",
-          "name": "ING GROEP NV",
-          "weight": 0.087332,
-          "sharpe": 0.8189,
-          "value_start": 91420.77,
-          "value_end": 91158.39,
-          "fund_return": -0.00287
-        },
-        {
-          "cik": "0000852933",
-          "name": "COMMERZBANK AKTIENGESELLSCHAFT",
-          "weight": 0.086248,
-          "sharpe": 0.8087,
-          "value_start": 90286.44,
-          "value_end": 88994.0,
-          "fund_return": -0.014315
+          "cik": "0001454423",
+          "name": "Gabalex Capital Management LLC",
+          "weight": 0.085701,
+          "sharpe": 0.8181,
+          "value_start": 90025.24,
+          "value_end": 88540.34,
+          "fund_return": -0.016494
         }
       ],
       "benchmark_return": 0.004027
@@ -242,100 +242,100 @@
     {
       "date": "2019-08-15",
       "end_date": "2019-11-15",
-      "value_start": 1057832.78,
-      "value_end": 1144929.42,
-      "num_qualified": 17,
+      "value_start": 1063423.06,
+      "value_end": 1152443.54,
+      "num_qualified": 19,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.1298,
-          "sharpe": 1.2185,
-          "value_start": 137306.93,
-          "value_end": 153332.32,
+          "weight": 0.12801,
+          "sharpe": 1.2201,
+          "value_start": 136129.11,
+          "value_end": 152017.0,
           "fund_return": 0.116712
+        },
+        {
+          "cik": "0000905790",
+          "name": "Onex Canada Asset Management Inc.",
+          "weight": 0.108665,
+          "sharpe": 1.0357,
+          "value_start": 115556.46,
+          "value_end": 127698.26,
+          "fund_return": 0.105072
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.110619,
-          "sharpe": 1.0384,
-          "value_start": 117016.23,
-          "value_end": 117363.27,
+          "weight": 0.108645,
+          "sharpe": 1.0355,
+          "value_start": 115535.15,
+          "value_end": 115877.78,
           "fund_return": 0.002966
         },
         {
           "cik": "0001454424",
           "name": "ARCHON PARTNERS LLC",
-          "weight": 0.102831,
-          "sharpe": 0.9653,
-          "value_start": 108778.32,
-          "value_end": 117356.47,
+          "weight": 0.099393,
+          "sharpe": 0.9473,
+          "value_start": 105696.77,
+          "value_end": 114031.9,
           "fund_return": 0.078859
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.099792,
-          "sharpe": 0.9368,
-          "value_start": 105563.5,
-          "value_end": 114329.79,
-          "fund_return": 0.083043
         },
         {
           "cik": "0001082917",
           "name": "GW&K INVESTMENT MANAGEMENT, LLC",
-          "weight": 0.09581,
-          "sharpe": 0.8994,
-          "value_start": 101350.45,
-          "value_end": 109449.4,
+          "weight": 0.094304,
+          "sharpe": 0.8988,
+          "value_start": 100284.99,
+          "value_end": 108298.81,
           "fund_return": 0.07991
         },
         {
-          "cik": "0001466546",
-          "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.09451,
-          "sharpe": 0.8872,
-          "value_start": 99975.65,
-          "value_end": 109218.33,
-          "fund_return": 0.092449
+          "cik": "0001425294",
+          "name": "White Elm Capital, LLC",
+          "weight": 0.093727,
+          "sharpe": 0.8933,
+          "value_start": 99671.21,
+          "value_end": 106921.79,
+          "fund_return": 0.072745
         },
         {
           "cik": "0001455258",
           "name": "CALAMOS WEALTH MANAGEMENT LLC",
-          "weight": 0.09445,
-          "sharpe": 0.8867,
-          "value_start": 99912.21,
-          "value_end": 108976.74,
+          "weight": 0.092921,
+          "sharpe": 0.8856,
+          "value_start": 98813.9,
+          "value_end": 107778.78,
           "fund_return": 0.090725
+        },
+        {
+          "cik": "0001466546",
+          "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
+          "weight": 0.092849,
+          "sharpe": 0.885,
+          "value_start": 98737.52,
+          "value_end": 107869.95,
+          "fund_return": 0.092492
         },
         {
           "cik": "0000883677",
           "name": "PANAGORA ASSET MANAGEMENT INC",
-          "weight": 0.092204,
-          "sharpe": 0.8656,
-          "value_start": 97536.89,
-          "value_end": 107716.63,
-          "fund_return": 0.104368
+          "weight": 0.090771,
+          "sharpe": 0.8652,
+          "value_start": 96528.02,
+          "value_end": 106605.21,
+          "fund_return": 0.104397
         },
         {
           "cik": "0001455176",
           "name": "BIONDO INVESTMENT ADVISORS, LLC",
-          "weight": 0.092087,
-          "sharpe": 0.8645,
-          "value_start": 97412.18,
-          "value_end": 106372.97,
-          "fund_return": 0.091988
-        },
-        {
-          "cik": "0001462284",
-          "name": "RAYMOND JAMES FINANCIAL SERVICES ADVISORS, INC.",
-          "weight": 0.087897,
-          "sharpe": 0.8251,
-          "value_start": 92980.42,
-          "value_end": 100813.53,
-          "fund_return": 0.084245
+          "weight": 0.090716,
+          "sharpe": 0.8646,
+          "value_start": 96469.94,
+          "value_end": 105344.07,
+          "fund_return": 0.091989
         }
       ],
       "benchmark_return": 0.101186
@@ -343,100 +343,100 @@
     {
       "date": "2019-11-15",
       "end_date": "2020-02-18",
-      "value_start": 1144929.42,
-      "value_end": 1263555.12,
-      "num_qualified": 21,
+      "value_start": 1152443.54,
+      "value_end": 1269878.74,
+      "num_qualified": 25,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.127805,
+          "sharpe": 1.3098,
+          "value_start": 147288.21,
+          "value_end": 159579.8,
+          "fund_return": 0.083453
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.128544,
-          "sharpe": 1.2522,
-          "value_start": 147174.19,
-          "value_end": 170852.96,
+          "weight": 0.122343,
+          "sharpe": 1.2538,
+          "value_start": 140993.72,
+          "value_end": 163678.11,
           "fund_return": 0.160889
+        },
+        {
+          "cik": "0000905790",
+          "name": "Onex Canada Asset Management Inc.",
+          "weight": 0.105579,
+          "sharpe": 1.082,
+          "value_start": 121673.45,
+          "value_end": 131520.48,
+          "fund_return": 0.08093
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.104363,
-          "sharpe": 1.0167,
-          "value_start": 119488.04,
-          "value_end": 145572.92,
+          "weight": 0.098932,
+          "sharpe": 1.0139,
+          "value_start": 114013.33,
+          "value_end": 138903.05,
           "fund_return": 0.218305
         },
         {
           "cik": "0001454424",
           "name": "ARCHON PARTNERS LLC",
-          "weight": 0.101795,
-          "sharpe": 0.9917,
-          "value_start": 116547.85,
-          "value_end": 128167.26,
-          "fund_return": 0.099696
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.099084,
-          "sharpe": 0.9653,
-          "value_start": 113444.35,
-          "value_end": 121688.43,
-          "fund_return": 0.072671
+          "weight": 0.095035,
+          "sharpe": 0.9739,
+          "value_start": 109521.92,
+          "value_end": 120440.88,
+          "fund_return": 0.099697
         },
         {
           "cik": "0001455258",
           "name": "CALAMOS WEALTH MANAGEMENT LLC",
-          "weight": 0.09545,
-          "sharpe": 0.9299,
-          "value_start": 109283.85,
-          "value_end": 118377.67,
-          "fund_return": 0.083213
+          "weight": 0.090637,
+          "sharpe": 0.9289,
+          "value_start": 104454.05,
+          "value_end": 113146.11,
+          "fund_return": 0.083214
         },
         {
           "cik": "0001466546",
           "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.09543,
-          "sharpe": 0.9297,
-          "value_start": 109260.09,
-          "value_end": 118401.46,
+          "weight": 0.090498,
+          "sharpe": 0.9274,
+          "value_start": 104293.88,
+          "value_end": 113019.75,
           "fund_return": 0.083666
         },
         {
           "cik": "0001082917",
           "name": "GW&K INVESTMENT MANAGEMENT, LLC",
-          "weight": 0.09518,
-          "sharpe": 0.9272,
-          "value_start": 108974.62,
-          "value_end": 115383.23,
+          "weight": 0.09042,
+          "sharpe": 0.9266,
+          "value_start": 104203.52,
+          "value_end": 110331.54,
           "fund_return": 0.058808
         },
         {
           "cik": "0001407543",
           "name": "ENVESTNET ASSET MANAGEMENT INC",
-          "weight": 0.094321,
-          "sharpe": 0.9189,
-          "value_start": 107991.08,
-          "value_end": 113980.43,
+          "weight": 0.089652,
+          "sharpe": 0.9188,
+          "value_start": 103319.28,
+          "value_end": 109049.54,
           "fund_return": 0.055462
         },
         {
           "cik": "0000883677",
           "name": "PANAGORA ASSET MANAGEMENT INC",
-          "weight": 0.093773,
-          "sharpe": 0.9135,
-          "value_start": 107363.6,
-          "value_end": 115234.56,
-          "fund_return": 0.073311
-        },
-        {
-          "cik": "0001455176",
-          "name": "BIONDO INVESTMENT ADVISORS, LLC",
-          "weight": 0.09206,
-          "sharpe": 0.8968,
-          "value_start": 105401.76,
-          "value_end": 115896.21,
-          "fund_return": 0.099566
+          "weight": 0.0891,
+          "sharpe": 0.9131,
+          "value_start": 102682.18,
+          "value_end": 110209.49,
+          "fund_return": 0.073307
         }
       ],
       "benchmark_return": 0.085245
@@ -444,100 +444,100 @@
     {
       "date": "2020-02-18",
       "end_date": "2020-05-15",
-      "value_start": 1263555.12,
-      "value_end": 1106003.65,
-      "num_qualified": 27,
+      "value_start": 1269878.74,
+      "value_end": 1108102.42,
+      "num_qualified": 41,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.121713,
+          "sharpe": 1.3388,
+          "value_start": 154560.79,
+          "value_end": 148754.92,
+          "fund_return": -0.037564
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.126,
-          "sharpe": 1.3101,
-          "value_start": 159208.56,
-          "value_end": 131152.38,
+          "weight": 0.119241,
+          "sharpe": 1.3116,
+          "value_start": 151421.0,
+          "value_end": 124737.09,
           "fund_return": -0.176223
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.116059,
-          "sharpe": 1.2068,
-          "value_start": 146647.11,
-          "value_end": 146060.08,
-          "fund_return": -0.004003
+          "weight": 0.108155,
+          "sharpe": 1.1897,
+          "value_start": 137343.78,
+          "value_end": 136793.91,
+          "fund_return": -0.004004
+        },
+        {
+          "cik": "0000905790",
+          "name": "Onex Canada Asset Management Inc.",
+          "weight": 0.101459,
+          "sharpe": 1.116,
+          "value_start": 128840.84,
+          "value_end": 100796.15,
+          "fund_return": -0.217669
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.104051,
-          "sharpe": 1.0819,
-          "value_start": 131474.07,
-          "value_end": 125549.65,
+          "weight": 0.098097,
+          "sharpe": 1.0791,
+          "value_start": 124570.83,
+          "value_end": 118957.48,
           "fund_return": -0.045061
         },
         {
           "cik": "0001454424",
           "name": "ARCHON PARTNERS LLC",
-          "weight": 0.099116,
-          "sharpe": 1.0306,
-          "value_start": 125238.53,
-          "value_end": 106480.4,
+          "weight": 0.092094,
+          "sharpe": 1.013,
+          "value_start": 116948.54,
+          "value_end": 99432.06,
           "fund_return": -0.149779
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.095226,
-          "sharpe": 0.9901,
-          "value_start": 120323.07,
-          "value_end": 103224.85,
-          "fund_return": -0.142103
+          "cik": "0001444043",
+          "name": "Camber Capital Management LP",
+          "weight": 0.091003,
+          "sharpe": 1.001,
+          "value_start": 115562.21,
+          "value_end": 94663.0,
+          "fund_return": -0.180848
         },
         {
-          "cik": "0001455258",
-          "name": "CALAMOS WEALTH MANAGEMENT LLC",
-          "weight": 0.093249,
-          "sharpe": 0.9696,
-          "value_start": 117825.33,
-          "value_end": 103301.6,
-          "fund_return": -0.123265
+          "cik": "0001484047",
+          "name": "BloombergSen Inc.",
+          "weight": 0.089993,
+          "sharpe": 0.9899,
+          "value_start": 114279.71,
+          "value_end": 88081.85,
+          "fund_return": -0.229243
         },
         {
-          "cik": "0001466546",
-          "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.093123,
-          "sharpe": 0.9683,
-          "value_start": 117665.53,
-          "value_end": 100812.75,
-          "fund_return": -0.143226
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.089166,
+          "sharpe": 0.9808,
+          "value_start": 113230.22,
+          "value_end": 95701.98,
+          "fund_return": -0.154802
         },
         {
-          "cik": "0001407543",
-          "name": "ENVESTNET ASSET MANAGEMENT INC",
-          "weight": 0.091329,
-          "sharpe": 0.9496,
-          "value_start": 115398.72,
-          "value_end": 100683.31,
-          "fund_return": -0.127518
-        },
-        {
-          "cik": "0001082917",
-          "name": "GW&K INVESTMENT MANAGEMENT, LLC",
-          "weight": 0.090973,
-          "sharpe": 0.9459,
-          "value_start": 114948.94,
-          "value_end": 92152.42,
-          "fund_return": -0.198319
-        },
-        {
-          "cik": "0000883677",
-          "name": "PANAGORA ASSET MANAGEMENT INC",
-          "weight": 0.090875,
-          "sharpe": 0.9449,
-          "value_start": 114825.28,
-          "value_end": 96586.2,
-          "fund_return": -0.158842
+          "cik": "0001425294",
+          "name": "White Elm Capital, LLC",
+          "weight": 0.08908,
+          "sharpe": 0.9799,
+          "value_start": 113120.82,
+          "value_end": 100183.97,
+          "fund_return": -0.114363
         }
       ],
       "benchmark_return": -0.14595
@@ -545,100 +545,100 @@
     {
       "date": "2020-05-15",
       "end_date": "2020-08-17",
-      "value_start": 1106003.65,
-      "value_end": 1350661.77,
-      "num_qualified": 19,
+      "value_start": 1108102.42,
+      "value_end": 1308704.03,
+      "num_qualified": 23,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.128644,
+          "sharpe": 1.1606,
+          "value_start": 142550.87,
+          "value_end": 153498.25,
+          "fund_return": 0.076796
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.124532,
-          "sharpe": 1.0714,
-          "value_start": 137732.69,
-          "value_end": 163680.03,
-          "fund_return": 0.188389
+          "weight": 0.118907,
+          "sharpe": 1.0728,
+          "value_start": 131761.09,
+          "value_end": 156583.54,
+          "fund_return": 0.18839
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.121889,
-          "sharpe": 1.0487,
-          "value_start": 134809.28,
-          "value_end": 156261.62,
+          "weight": 0.114648,
+          "sharpe": 1.0344,
+          "value_start": 127041.74,
+          "value_end": 147258.03,
           "fund_return": 0.159131
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.111721,
-          "sharpe": 0.9612,
-          "value_start": 123563.47,
-          "value_end": 153724.31,
+          "weight": 0.106302,
+          "sharpe": 0.9591,
+          "value_start": 117793.04,
+          "value_end": 146545.38,
           "fund_return": 0.244092
         },
         {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.096532,
-          "sharpe": 0.8305,
-          "value_start": 106764.87,
-          "value_end": 127582.52,
-          "fund_return": 0.194986
+          "cik": "0001425294",
+          "name": "White Elm Capital, LLC",
+          "weight": 0.091381,
+          "sharpe": 0.8244,
+          "value_start": 101259.42,
+          "value_end": 121972.28,
+          "fund_return": 0.204552
         },
         {
           "cik": "0001484043",
           "name": "ITHAKA GROUP LLC",
-          "weight": 0.09486,
+          "weight": 0.090453,
           "sharpe": 0.8161,
-          "value_start": 104915.8,
-          "value_end": 129341.82,
-          "fund_return": 0.232815
+          "value_start": 100230.98,
+          "value_end": 123566.36,
+          "fund_return": 0.232816
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.094223,
-          "sharpe": 0.8107,
-          "value_start": 104211.24,
-          "value_end": 123857.7,
-          "fund_return": 0.188525
+          "cik": "0001454424",
+          "name": "ARCHON PARTNERS LLC",
+          "weight": 0.090437,
+          "sharpe": 0.8159,
+          "value_start": 100212.93,
+          "value_end": 119753.09,
+          "fund_return": 0.194986
+        },
+        {
+          "cik": "0001444043",
+          "name": "Camber Capital Management LP",
+          "weight": 0.08744,
+          "sharpe": 0.7889,
+          "value_start": 96892.75,
+          "value_end": 112717.01,
+          "fund_return": 0.163317
         },
         {
           "cik": "0001455176",
           "name": "BIONDO INVESTMENT ADVISORS, LLC",
-          "weight": 0.091374,
-          "sharpe": 0.7862,
-          "value_start": 101060.45,
-          "value_end": 121576.41,
+          "weight": 0.087154,
+          "sharpe": 0.7863,
+          "value_start": 96575.96,
+          "value_end": 116181.55,
           "fund_return": 0.203007
         },
         {
           "cik": "0001455258",
           "name": "CALAMOS WEALTH MANAGEMENT LLC",
-          "weight": 0.088846,
-          "sharpe": 0.7644,
-          "value_start": 98263.5,
-          "value_end": 115913.06,
+          "weight": 0.084634,
+          "sharpe": 0.7636,
+          "value_start": 93783.63,
+          "value_end": 110628.55,
           "fund_return": 0.179615
-        },
-        {
-          "cik": "0001468395",
-          "name": "CRESTWOOD CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.088068,
-          "sharpe": 0.7577,
-          "value_start": 97403.27,
-          "value_end": 124382.17,
-          "fund_return": 0.276981
-        },
-        {
-          "cik": "0001445893",
-          "name": "CTC LLC",
-          "weight": 0.087955,
-          "sharpe": 0.7567,
-          "value_start": 97279.07,
-          "value_end": 134342.12,
-          "fund_return": 0.380997
         }
       ],
       "benchmark_return": 0.186299
@@ -646,100 +646,100 @@
     {
       "date": "2020-08-17",
       "end_date": "2020-11-16",
-      "value_start": 1350661.77,
-      "value_end": 1454546.04,
-      "num_qualified": 27,
+      "value_start": 1308704.03,
+      "value_end": 1398257.87,
+      "num_qualified": 31,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.1215,
+          "sharpe": 1.1734,
+          "value_start": 159007.31,
+          "value_end": 163731.62,
+          "fund_return": 0.029711
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.119925,
-          "sharpe": 1.1219,
-          "value_start": 161978.35,
-          "value_end": 172447.42,
-          "fund_return": 0.064632
+          "weight": 0.116306,
+          "sharpe": 1.1233,
+          "value_start": 152210.44,
+          "value_end": 162048.19,
+          "fund_return": 0.064633
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.116957,
-          "sharpe": 1.0942,
-          "value_start": 157968.71,
-          "value_end": 165351.57,
+          "weight": 0.111854,
+          "sharpe": 1.0803,
+          "value_start": 146383.95,
+          "value_end": 153225.36,
           "fund_return": 0.046736
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.109443,
-          "sharpe": 1.0239,
-          "value_start": 147820.79,
-          "value_end": 169970.87,
+          "weight": 0.105791,
+          "sharpe": 1.0217,
+          "value_start": 138449.59,
+          "value_end": 159195.41,
           "fund_return": 0.149844
-        },
-        {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.095711,
-          "sharpe": 0.8954,
-          "value_start": 129273.83,
-          "value_end": 138308.15,
-          "fund_return": 0.069885
         },
         {
           "cik": "0001484043",
           "name": "ITHAKA GROUP LLC",
-          "weight": 0.095248,
-          "sharpe": 0.8911,
-          "value_start": 128647.77,
-          "value_end": 136412.03,
+          "weight": 0.092258,
+          "sharpe": 0.891,
+          "value_start": 120737.79,
+          "value_end": 128024.65,
           "fund_return": 0.060353
+        },
+        {
+          "cik": "0001425294",
+          "name": "White Elm Capital, LLC",
+          "weight": 0.091496,
+          "sharpe": 0.8836,
+          "value_start": 119740.65,
+          "value_end": 127225.85,
+          "fund_return": 0.062512
+        },
+        {
+          "cik": "0001454424",
+          "name": "ARCHON PARTNERS LLC",
+          "weight": 0.091231,
+          "sharpe": 0.8811,
+          "value_start": 119394.83,
+          "value_end": 127738.73,
+          "fund_return": 0.069885
         },
         {
           "cik": "0001345929",
           "name": "BROWN ADVISORY INC",
-          "weight": 0.093574,
+          "weight": 0.090642,
           "sharpe": 0.8754,
-          "value_start": 126386.6,
-          "value_end": 135837.54,
-          "fund_return": 0.074778
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.093402,
-          "sharpe": 0.8738,
-          "value_start": 126153.88,
-          "value_end": 136048.71,
-          "fund_return": 0.078435
+          "value_start": 118623.9,
+          "value_end": 127499.54,
+          "fund_return": 0.074822
         },
         {
           "cik": "0001445893",
           "name": "CTC LLC",
-          "weight": 0.09339,
-          "sharpe": 0.8737,
-          "value_start": 126138.16,
-          "value_end": 134557.45,
+          "weight": 0.090453,
+          "sharpe": 0.8736,
+          "value_start": 118375.62,
+          "value_end": 126276.79,
           "fund_return": 0.066747
         },
         {
           "cik": "0001455176",
           "name": "BIONDO INVESTMENT ADVISORS, LLC",
-          "weight": 0.091313,
-          "sharpe": 0.8543,
-          "value_start": 123333.63,
-          "value_end": 131335.46,
+          "weight": 0.088469,
+          "sharpe": 0.8544,
+          "value_start": 115779.96,
+          "value_end": 123291.73,
           "fund_return": 0.06488
-        },
-        {
-          "cik": "0001468395",
-          "name": "CRESTWOOD CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.091037,
-          "sharpe": 0.8517,
-          "value_start": 122960.05,
-          "value_end": 134276.85,
-          "fund_return": 0.092036
         }
       ],
       "benchmark_return": 0.076848
@@ -747,99 +747,99 @@
     {
       "date": "2020-11-16",
       "end_date": "2021-02-16",
-      "value_start": 1454546.04,
-      "value_end": 1680998.46,
-      "num_qualified": 30,
+      "value_start": 1398257.87,
+      "value_end": 1603392.53,
+      "num_qualified": 37,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.119005,
+          "sharpe": 1.1589,
+          "value_start": 166399.65,
+          "value_end": 175506.48,
+          "fund_return": 0.054729
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.118337,
-          "sharpe": 1.1244,
-          "value_start": 172126.99,
-          "value_end": 177571.05,
+          "weight": 0.115596,
+          "sharpe": 1.1257,
+          "value_start": 161632.92,
+          "value_end": 166745.08,
           "fund_return": 0.031628
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.113573,
-          "sharpe": 1.0792,
-          "value_start": 165197.45,
-          "value_end": 195258.03,
+          "weight": 0.109444,
+          "sharpe": 1.0658,
+          "value_start": 153031.18,
+          "value_end": 180877.91,
           "fund_return": 0.181968
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.110264,
-          "sharpe": 1.0477,
-          "value_start": 160384.26,
-          "value_end": 211286.29,
-          "fund_return": 0.317375
+          "weight": 0.10737,
+          "sharpe": 1.0456,
+          "value_start": 150130.67,
+          "value_end": 197782.66,
+          "fund_return": 0.317403
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.096552,
-          "sharpe": 0.9174,
-          "value_start": 140439.3,
-          "value_end": 149171.22,
+          "weight": 0.094194,
+          "sharpe": 0.9173,
+          "value_start": 131707.07,
+          "value_end": 139896.08,
           "fund_return": 0.062176
-        },
-        {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.095269,
-          "sharpe": 0.9052,
-          "value_start": 138572.59,
-          "value_end": 152472.21,
-          "fund_return": 0.100306
         },
         {
           "cik": "0001345929",
           "name": "BROWN ADVISORY INC",
-          "weight": 0.093825,
+          "weight": 0.091547,
           "sharpe": 0.8915,
-          "value_start": 136473.4,
-          "value_end": 150272.64,
-          "fund_return": 0.101113
+          "value_start": 128006.08,
+          "value_end": 140949.3,
+          "fund_return": 0.101114
+        },
+        {
+          "cik": "0001454424",
+          "name": "ARCHON PARTNERS LLC",
+          "weight": 0.091523,
+          "sharpe": 0.8913,
+          "value_start": 127972.78,
+          "value_end": 140809.2,
+          "fund_return": 0.100306
         },
         {
           "cik": "0001484043",
           "name": "ITHAKA GROUP LLC",
-          "weight": 0.093769,
-          "sharpe": 0.891,
-          "value_start": 136391.57,
-          "value_end": 154360.9,
+          "weight": 0.091485,
+          "sharpe": 0.8909,
+          "value_start": 127919.37,
+          "value_end": 144772.51,
           "fund_return": 0.131748
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.093681,
-          "sharpe": 0.8902,
-          "value_start": 136262.81,
-          "value_end": 152807.88,
-          "fund_return": 0.12142
         },
         {
           "cik": "0001445893",
           "name": "CTC LLC",
-          "weight": 0.092881,
-          "sharpe": 0.8826,
-          "value_start": 135099.39,
-          "value_end": 151851.51,
+          "weight": 0.090613,
+          "sharpe": 0.8824,
+          "value_start": 126700.28,
+          "value_end": 142410.93,
           "fund_return": 0.123999
         },
         {
           "cik": "0001135121",
           "name": "BRANDYWINE MANAGERS, LLC",
-          "weight": 0.091849,
-          "sharpe": 0.8727,
-          "value_start": 133598.27,
-          "value_end": 185946.74,
+          "weight": 0.089224,
+          "sharpe": 0.8689,
+          "value_start": 124757.88,
+          "value_end": 173642.38,
           "fund_return": 0.391835
         }
       ],
@@ -848,100 +848,100 @@
     {
       "date": "2021-02-16",
       "end_date": "2021-05-17",
-      "value_start": 1680998.46,
-      "value_end": 1612009.43,
-      "num_qualified": 36,
+      "value_start": 1603392.53,
+      "value_end": 1563526.9,
+      "num_qualified": 54,
       "num_funds": 10,
       "selected": [
         {
-          "cik": "0001410833",
-          "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.113533,
-          "sharpe": 1.1352,
-          "value_start": 190848.21,
-          "value_end": 175164.88,
-          "fund_return": -0.082177
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.112168,
+          "sharpe": 1.1678,
+          "value_start": 179848.78,
+          "value_end": 190889.58,
+          "fund_return": 0.061389
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.113246,
-          "sharpe": 1.1324,
-          "value_start": 190366.37,
-          "value_end": 153316.17,
-          "fund_return": -0.194626
+          "weight": 0.108552,
+          "sharpe": 1.1302,
+          "value_start": 174051.81,
+          "value_end": 140176.66,
+          "fund_return": -0.194627
+        },
+        {
+          "cik": "0001410833",
+          "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
+          "weight": 0.107782,
+          "sharpe": 1.1222,
+          "value_start": 172816.69,
+          "value_end": 158615.14,
+          "fund_return": -0.082177
         },
         {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.111905,
-          "sharpe": 1.119,
-          "value_start": 188112.86,
-          "value_end": 201824.69,
-          "fund_return": 0.072891
+          "weight": 0.107596,
+          "sharpe": 1.1202,
+          "value_start": 172518.61,
+          "value_end": 185093.75,
+          "fund_return": 0.072892
+        },
+        {
+          "cik": "0001510912",
+          "name": "Ulysses Management LLC",
+          "weight": 0.098086,
+          "sharpe": 1.0212,
+          "value_start": 157270.27,
+          "value_end": 160339.1,
+          "fund_return": 0.019513
+        },
+        {
+          "cik": "0001510669",
+          "name": "Contour Asset Management LLC",
+          "weight": 0.097896,
+          "sharpe": 1.0192,
+          "value_start": 156965.85,
+          "value_end": 142428.27,
+          "fund_return": -0.092616
         },
         {
           "cik": "0001135121",
           "name": "BRANDYWINE MANAGERS, LLC",
-          "weight": 0.100164,
-          "sharpe": 1.0016,
-          "value_start": 168375.3,
-          "value_end": 152034.8,
-          "fund_return": -0.097048
+          "weight": 0.095852,
+          "sharpe": 0.998,
+          "value_start": 153688.05,
+          "value_end": 138769.28,
+          "fund_return": -0.097072
         },
         {
           "cik": "0001468395",
           "name": "CRESTWOOD CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.095681,
-          "sharpe": 0.9567,
-          "value_start": 160839.28,
-          "value_end": 148319.88,
+          "weight": 0.091532,
+          "sharpe": 0.953,
+          "value_start": 146762.15,
+          "value_end": 135338.51,
           "fund_return": -0.077838
         },
         {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.093465,
-          "sharpe": 0.9346,
-          "value_start": 157115.25,
-          "value_end": 156964.89,
-          "fund_return": -0.000957
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.09086,
+          "sharpe": 0.946,
+          "value_start": 145684.96,
+          "value_end": 165730.97,
+          "fund_return": 0.137598
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.093387,
-          "sharpe": 0.9338,
-          "value_start": 156982.59,
-          "value_end": 159559.54,
+          "weight": 0.089676,
+          "sharpe": 0.9337,
+          "value_start": 143785.35,
+          "value_end": 146145.64,
           "fund_return": 0.016415
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.092912,
-          "sharpe": 0.9291,
-          "value_start": 156185.25,
-          "value_end": 160930.95,
-          "fund_return": 0.030385
-        },
-        {
-          "cik": "0001484043",
-          "name": "ITHAKA GROUP LLC",
-          "weight": 0.0929,
-          "sharpe": 0.9289,
-          "value_start": 156164.15,
-          "value_end": 146535.93,
-          "fund_return": -0.061654
-        },
-        {
-          "cik": "0001345929",
-          "name": "BROWN ADVISORY INC",
-          "weight": 0.092807,
-          "sharpe": 0.928,
-          "value_start": 156009.17,
-          "value_end": 157357.7,
-          "fund_return": 0.008644
         }
       ],
       "benchmark_return": 0.062465
@@ -949,100 +949,100 @@
     {
       "date": "2021-05-17",
       "end_date": "2021-08-16",
-      "value_start": 1612009.43,
-      "value_end": 1772435.0,
-      "num_qualified": 37,
+      "value_start": 1563526.9,
+      "value_end": 1710564.5,
+      "num_qualified": 55,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.117009,
+          "sharpe": 1.1806,
+          "value_start": 182946.26,
+          "value_end": 196611.85,
+          "fund_return": 0.074697
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.117526,
-          "sharpe": 1.1302,
-          "value_start": 189452.96,
-          "value_end": 211965.84,
+          "weight": 0.112135,
+          "sharpe": 1.1315,
+          "value_start": 175325.76,
+          "value_end": 196159.89,
           "fund_return": 0.118831
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.110884,
-          "sharpe": 1.0663,
-          "value_start": 178745.38,
-          "value_end": 206127.21,
+          "weight": 0.104427,
+          "sharpe": 1.0537,
+          "value_start": 163274.94,
+          "value_end": 188286.88,
           "fund_return": 0.153189
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.106581,
-          "sharpe": 1.025,
-          "value_start": 171808.96,
-          "value_end": 166647.96,
-          "fund_return": -0.030039
+          "weight": 0.101386,
+          "sharpe": 1.023,
+          "value_start": 158519.58,
+          "value_end": 153757.67,
+          "fund_return": -0.03004
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.096508,
-          "sharpe": 0.9281,
-          "value_start": 155572.49,
-          "value_end": 167356.03,
-          "fund_return": 0.075743
+          "cik": "0001510912",
+          "name": "Ulysses Management LLC",
+          "weight": 0.099791,
+          "sharpe": 1.0069,
+          "value_start": 156026.52,
+          "value_end": 162146.51,
+          "fund_return": 0.039224
         },
         {
-          "cik": "0001135121",
-          "name": "BRANDYWINE MANAGERS, LLC",
-          "weight": 0.095961,
-          "sharpe": 0.9228,
-          "value_start": 154690.51,
-          "value_end": 168959.35,
-          "fund_return": 0.092241
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.097743,
+          "sharpe": 0.9862,
+          "value_start": 152824.57,
+          "value_end": 199369.22,
+          "fund_return": 0.304563
+        },
+        {
+          "cik": "0001510669",
+          "name": "Contour Asset Management LLC",
+          "weight": 0.093836,
+          "sharpe": 0.9468,
+          "value_start": 146715.86,
+          "value_end": 153825.07,
+          "fund_return": 0.048456
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.095799,
-          "sharpe": 0.9213,
-          "value_start": 154429.0,
-          "value_end": 174284.39,
+          "weight": 0.091291,
+          "sharpe": 0.9211,
+          "value_start": 142736.43,
+          "value_end": 161088.48,
           "fund_return": 0.128573
         },
         {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.09547,
-          "sharpe": 0.9181,
-          "value_start": 153897.93,
-          "value_end": 167354.4,
-          "fund_return": 0.087438
+          "cik": "0001444043",
+          "name": "Camber Capital Management LP",
+          "weight": 0.091273,
+          "sharpe": 0.921,
+          "value_start": 142707.21,
+          "value_end": 143978.18,
+          "fund_return": 0.008906
         },
         {
-          "cik": "0001345929",
-          "name": "BROWN ADVISORY INC",
-          "weight": 0.09496,
-          "sharpe": 0.9132,
-          "value_start": 153075.67,
-          "value_end": 172237.02,
-          "fund_return": 0.125176
-        },
-        {
-          "cik": "0001445893",
-          "name": "CTC LLC",
-          "weight": 0.093159,
-          "sharpe": 0.8959,
-          "value_start": 150172.82,
-          "value_end": 163907.59,
-          "fund_return": 0.09146
-        },
-        {
-          "cik": "0001468395",
-          "name": "CRESTWOOD CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.093153,
-          "sharpe": 0.8958,
-          "value_start": 150163.72,
-          "value_end": 173595.2,
-          "fund_return": 0.15604
+          "cik": "0001135121",
+          "name": "BRANDYWINE MANAGERS, LLC",
+          "weight": 0.091108,
+          "sharpe": 0.9193,
+          "value_start": 142449.77,
+          "value_end": 155340.74,
+          "fund_return": 0.090495
         }
       ],
       "benchmark_return": 0.079746
@@ -1050,100 +1050,100 @@
     {
       "date": "2021-08-16",
       "end_date": "2021-11-15",
-      "value_start": 1772435.0,
-      "value_end": 1806217.52,
-      "num_qualified": 41,
+      "value_start": 1710564.5,
+      "value_end": 1726922.18,
+      "num_qualified": 60,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.114787,
+          "sharpe": 1.2015,
+          "value_start": 196349.89,
+          "value_end": 190375.03,
+          "fund_return": -0.03043
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.116776,
-          "sharpe": 1.161,
-          "value_start": 206978.63,
-          "value_end": 205334.27,
+          "weight": 0.111032,
+          "sharpe": 1.1622,
+          "value_start": 189927.65,
+          "value_end": 188418.75,
           "fund_return": -0.007945
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.112011,
-          "sharpe": 1.1136,
-          "value_start": 198531.59,
-          "value_end": 209746.25,
+          "weight": 0.105198,
+          "sharpe": 1.1012,
+          "value_start": 179948.71,
+          "value_end": 190113.66,
           "fund_return": 0.056488
+        },
+        {
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.104096,
+          "sharpe": 1.0896,
+          "value_start": 178063.01,
+          "value_end": 179894.37,
+          "fund_return": 0.010285
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.097348,
+          "sharpe": 1.019,
+          "value_start": 166520.22,
+          "value_end": 173170.0,
+          "fund_return": 0.039934
+        },
+        {
+          "cik": "0001510912",
+          "name": "Ulysses Management LLC",
+          "weight": 0.096598,
+          "sharpe": 1.0112,
+          "value_start": 165237.7,
+          "value_end": 167012.24,
+          "fund_return": 0.010739
         },
         {
           "cik": "0001452689",
           "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.1005,
-          "sharpe": 0.9992,
-          "value_start": 178128.85,
-          "value_end": 158435.94,
-          "fund_return": -0.110554
+          "weight": 0.095274,
+          "sharpe": 0.9973,
+          "value_start": 162972.7,
+          "value_end": 144955.56,
+          "fund_return": -0.110553
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.097602,
-          "sharpe": 0.9704,
-          "value_start": 172993.36,
-          "value_end": 186558.55,
+          "weight": 0.09269,
+          "sharpe": 0.9702,
+          "value_start": 158552.13,
+          "value_end": 170984.91,
           "fund_return": 0.078414
         },
         {
           "cik": "0001345929",
           "name": "BROWN ADVISORY INC",
-          "weight": 0.09666,
+          "weight": 0.091807,
           "sharpe": 0.961,
-          "value_start": 171323.96,
-          "value_end": 179331.97,
+          "value_start": 157041.64,
+          "value_end": 164382.05,
           "fund_return": 0.046742
         },
         {
-          "cik": "0001475365",
-          "name": "SUMITOMO MITSUI TRUST GROUP, INC.",
-          "weight": 0.095719,
-          "sharpe": 0.9517,
-          "value_start": 169656.09,
-          "value_end": 176694.11,
-          "fund_return": 0.041484
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.095436,
-          "sharpe": 0.9489,
-          "value_start": 169154.59,
-          "value_end": 174316.51,
-          "fund_return": 0.030516
-        },
-        {
-          "cik": "0001135121",
-          "name": "BRANDYWINE MANAGERS, LLC",
-          "weight": 0.095347,
-          "sharpe": 0.948,
-          "value_start": 168996.63,
-          "value_end": 168605.7,
-          "fund_return": -0.002313
-        },
-        {
-          "cik": "0001468395",
-          "name": "CRESTWOOD CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.095076,
-          "sharpe": 0.9453,
-          "value_start": 168516.62,
-          "value_end": 173379.41,
-          "fund_return": 0.028856
-        },
-        {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.094872,
-          "sharpe": 0.9432,
-          "value_start": 168154.69,
-          "value_end": 173814.82,
-          "fund_return": 0.03366
+          "cik": "0001510669",
+          "name": "Contour Asset Management LLC",
+          "weight": 0.091169,
+          "sharpe": 0.9543,
+          "value_start": 155950.84,
+          "value_end": 157615.6,
+          "fund_return": 0.010675
         }
       ],
       "benchmark_return": 0.048875
@@ -1151,100 +1151,100 @@
     {
       "date": "2021-11-15",
       "end_date": "2022-02-15",
-      "value_start": 1806217.52,
-      "value_end": 1572409.41,
-      "num_qualified": 41,
+      "value_start": 1726922.18,
+      "value_end": 1551263.17,
+      "num_qualified": 60,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.112625,
+          "sharpe": 1.1675,
+          "value_start": 194494.76,
+          "value_end": 190180.4,
+          "fund_return": -0.022182
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.115428,
-          "sharpe": 1.1425,
-          "value_start": 208488.91,
-          "value_end": 186629.45,
+          "weight": 0.110331,
+          "sharpe": 1.1437,
+          "value_start": 190532.7,
+          "value_end": 170555.89,
           "fund_return": -0.104847
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.112795,
-          "sharpe": 1.1165,
-          "value_start": 203732.12,
-          "value_end": 167232.49,
+          "weight": 0.106523,
+          "sharpe": 1.1043,
+          "value_start": 183956.81,
+          "value_end": 151000.03,
           "fund_return": -0.179155
+        },
+        {
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.103422,
+          "sharpe": 1.0721,
+          "value_start": 178601.54,
+          "value_end": 156438.39,
+          "fund_return": -0.124093
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.098369,
+          "sharpe": 1.0197,
+          "value_start": 169876.04,
+          "value_end": 169380.77,
+          "fund_return": -0.002915
+        },
+        {
+          "cik": "0001510912",
+          "name": "Ulysses Management LLC",
+          "weight": 0.096238,
+          "sharpe": 0.9976,
+          "value_start": 166195.72,
+          "value_end": 146304.52,
+          "fund_return": -0.119685
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.100267,
-          "sharpe": 0.9925,
-          "value_start": 181103.34,
-          "value_end": 167360.45,
+          "weight": 0.095723,
+          "sharpe": 0.9923,
+          "value_start": 165306.98,
+          "value_end": 152762.8,
           "fund_return": -0.075884
         },
         {
           "cik": "0001345929",
           "name": "BROWN ADVISORY INC",
-          "weight": 0.097866,
+          "weight": 0.093443,
           "sharpe": 0.9687,
-          "value_start": 176767.02,
-          "value_end": 156047.42,
+          "value_start": 161368.69,
+          "value_end": 142453.99,
           "fund_return": -0.117214
         },
         {
           "cik": "0001475365",
           "name": "SUMITOMO MITSUI TRUST GROUP, INC.",
-          "weight": 0.096857,
-          "sharpe": 0.9587,
-          "value_start": 174944.82,
-          "value_end": 159791.86,
+          "weight": 0.09236,
+          "sharpe": 0.9574,
+          "value_start": 159499.38,
+          "value_end": 145684.24,
           "fund_return": -0.086616
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.095915,
-          "sharpe": 0.9494,
-          "value_start": 173244.16,
-          "value_end": 164036.23,
-          "fund_return": -0.05315
-        },
-        {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.095386,
-          "sharpe": 0.9441,
-          "value_start": 172287.22,
-          "value_end": 158438.26,
-          "fund_return": -0.080383
         },
         {
           "cik": "0001484043",
           "name": "ITHAKA GROUP LLC",
-          "weight": 0.095275,
+          "weight": 0.090965,
           "sharpe": 0.943,
-          "value_start": 172088.05,
-          "value_end": 138580.22,
+          "value_start": 157089.55,
+          "value_end": 126502.13,
           "fund_return": -0.194713
-        },
-        {
-          "cik": "0001452689",
-          "name": "VALIANT CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.095132,
-          "sharpe": 0.9416,
-          "value_start": 171829.27,
-          "value_end": 139964.76,
-          "fund_return": -0.185443
-        },
-        {
-          "cik": "0001468395",
-          "name": "CRESTWOOD CAPITAL MANAGEMENT, L.P.",
-          "weight": 0.095079,
-          "sharpe": 0.9411,
-          "value_start": 171732.59,
-          "value_end": 134328.26,
-          "fund_return": -0.217806
         }
       ],
       "benchmark_return": -0.04186
@@ -1252,100 +1252,100 @@
     {
       "date": "2022-02-15",
       "end_date": "2022-05-16",
-      "value_start": 1572409.41,
-      "value_end": 1333478.38,
-      "num_qualified": 44,
+      "value_start": 1551263.17,
+      "value_end": 1330560.27,
+      "num_qualified": 64,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.118071,
+          "sharpe": 1.1389,
+          "value_start": 183159.42,
+          "value_end": 183852.42,
+          "fund_return": 0.003784
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.115279,
-          "sharpe": 1.0777,
-          "value_start": 181266.38,
-          "value_end": 148334.75,
+          "weight": 0.111852,
+          "sharpe": 1.0789,
+          "value_start": 173511.8,
+          "value_end": 141988.99,
           "fund_return": -0.181675
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.111935,
-          "sharpe": 1.0465,
-          "value_start": 176008.4,
-          "value_end": 149185.81,
-          "fund_return": -0.152394
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.102866,
+          "sharpe": 0.9923,
+          "value_start": 159572.5,
+          "value_end": 142817.5,
+          "fund_return": -0.104999
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.106366,
-          "sharpe": 0.9944,
-          "value_start": 167251.36,
-          "value_end": 129480.0,
+          "weight": 0.101882,
+          "sharpe": 0.9828,
+          "value_start": 158046.22,
+          "value_end": 122353.7,
           "fund_return": -0.225836
+        },
+        {
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.101353,
+          "sharpe": 0.9777,
+          "value_start": 157225.27,
+          "value_end": 130592.33,
+          "fund_return": -0.169394
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.09913,
-          "sharpe": 0.9268,
-          "value_start": 155873.38,
-          "value_end": 132905.78,
+          "weight": 0.096064,
+          "sharpe": 0.9266,
+          "value_start": 149020.83,
+          "value_end": 127062.93,
           "fund_return": -0.147348
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.097322,
-          "sharpe": 0.9099,
-          "value_start": 153029.72,
-          "value_end": 135082.03,
-          "fund_return": -0.117282
-        },
-        {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.095157,
-          "sharpe": 0.8896,
-          "value_start": 149626.04,
-          "value_end": 126805.74,
-          "fund_return": -0.152516
+          "cik": "0001510912",
+          "name": "Ulysses Management LLC",
+          "weight": 0.094033,
+          "sharpe": 0.9071,
+          "value_start": 145870.34,
+          "value_end": 114868.31,
+          "fund_return": -0.212531
         },
         {
           "cik": "0001345929",
           "name": "BROWN ADVISORY INC",
-          "weight": 0.094392,
+          "weight": 0.091485,
           "sharpe": 0.8825,
-          "value_start": 148423.62,
-          "value_end": 126122.48,
+          "value_start": 141917.23,
+          "value_end": 120593.7,
           "fund_return": -0.150253
         },
         {
           "cik": "0001475365",
           "name": "SUMITOMO MITSUI TRUST GROUP, INC.",
-          "weight": 0.094333,
-          "sharpe": 0.8819,
-          "value_start": 148330.16,
-          "value_end": 127216.52,
+          "weight": 0.091303,
+          "sharpe": 0.8807,
+          "value_start": 141635.06,
+          "value_end": 121474.42,
           "fund_return": -0.142342
         },
         {
-          "cik": "0001466546",
-          "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.093607,
-          "sharpe": 0.8751,
-          "value_start": 147189.23,
-          "value_end": 130096.54,
-          "fund_return": -0.116127
-        },
-        {
-          "cik": "0001455258",
-          "name": "CALAMOS WEALTH MANAGEMENT LLC",
-          "weight": 0.092477,
-          "sharpe": 0.8646,
-          "value_start": 145411.13,
-          "value_end": 128248.74,
-          "fund_return": -0.118027
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.09109,
+          "sharpe": 0.8787,
+          "value_start": 141304.5,
+          "value_end": 124955.99,
+          "fund_return": -0.115697
         }
       ],
       "benchmark_return": -0.100177
@@ -1353,100 +1353,100 @@
     {
       "date": "2022-05-16",
       "end_date": "2022-08-15",
-      "value_start": 1333478.38,
-      "value_end": 1472826.36,
-      "num_qualified": 38,
+      "value_start": 1330560.27,
+      "value_end": 1459422.55,
+      "num_qualified": 48,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.127876,
+          "sharpe": 1.1154,
+          "value_start": 170146.56,
+          "value_end": 181330.74,
+          "fund_return": 0.065733
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.116147,
-          "sharpe": 0.9743,
-          "value_start": 154879.62,
-          "value_end": 172090.47,
+          "weight": 0.111838,
+          "sharpe": 0.9755,
+          "value_start": 148807.05,
+          "value_end": 165343.09,
           "fund_return": 0.111124
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.109454,
-          "sharpe": 0.9182,
-          "value_start": 145953.92,
-          "value_end": 162383.1,
-          "fund_return": 0.112564
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.103959,
+          "sharpe": 0.9068,
+          "value_start": 138323.32,
+          "value_end": 144194.37,
+          "fund_return": 0.042444
+        },
+        {
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.098945,
+          "sharpe": 0.863,
+          "value_start": 131651.87,
+          "value_end": 149078.84,
+          "fund_return": 0.132372
         },
         {
           "cik": "0001410833",
           "name": "NIGHT OWL CAPITAL MANAGEMENT, LLC",
-          "weight": 0.100726,
-          "sharpe": 0.845,
-          "value_start": 134316.07,
-          "value_end": 157039.72,
+          "weight": 0.095622,
+          "sharpe": 0.834,
+          "value_start": 127231.12,
+          "value_end": 148756.12,
           "fund_return": 0.16918
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.09977,
-          "sharpe": 0.8369,
-          "value_start": 133041.37,
-          "value_end": 144756.69,
-          "fund_return": 0.088058
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.098459,
-          "sharpe": 0.8259,
-          "value_start": 131292.7,
-          "value_end": 140347.19,
-          "fund_return": 0.068964
+          "weight": 0.094557,
+          "sharpe": 0.8247,
+          "value_start": 125813.39,
+          "value_end": 134489.89,
+          "fund_return": 0.068963
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.097391,
-          "sharpe": 0.817,
-          "value_start": 129868.51,
-          "value_end": 148386.87,
+          "weight": 0.093655,
+          "sharpe": 0.8169,
+          "value_start": 124613.66,
+          "value_end": 142382.73,
           "fund_return": 0.142593
         },
         {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.094917,
-          "sharpe": 0.7962,
-          "value_start": 126569.25,
-          "value_end": 137924.49,
-          "fund_return": 0.089716
+          "cik": "0001547007",
+          "name": "Dorsal Capital Management, LP",
+          "weight": 0.091761,
+          "sharpe": 0.8004,
+          "value_start": 122093.35,
+          "value_end": 127921.37,
+          "fund_return": 0.047734
+        },
+        {
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.090975,
+          "sharpe": 0.7935,
+          "value_start": 121047.61,
+          "value_end": 134205.83,
+          "fund_return": 0.108703
         },
         {
           "cik": "0001540880",
           "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.094591,
-          "sharpe": 0.7935,
-          "value_start": 126135.59,
-          "value_end": 137500.65,
+          "weight": 0.090813,
+          "sharpe": 0.7921,
+          "value_start": 120832.34,
+          "value_end": 131719.56,
           "fund_return": 0.090102
-        },
-        {
-          "cik": "0001466546",
-          "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.094488,
-          "sharpe": 0.7926,
-          "value_start": 125997.95,
-          "value_end": 137181.97,
-          "fund_return": 0.088764
-        },
-        {
-          "cik": "0000883677",
-          "name": "PANAGORA ASSET MANAGEMENT INC",
-          "weight": 0.094057,
-          "sharpe": 0.789,
-          "value_start": 125423.4,
-          "value_end": 135215.22,
-          "fund_return": 0.07807
         }
       ],
       "benchmark_return": 0.076604
@@ -1454,100 +1454,100 @@
     {
       "date": "2022-08-15",
       "end_date": "2022-11-15",
-      "value_start": 1472826.36,
-      "value_end": 1350836.77,
-      "num_qualified": 39,
+      "value_start": 1459422.55,
+      "value_end": 1372712.23,
+      "num_qualified": 48,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.126688,
+          "sharpe": 1.1216,
+          "value_start": 184891.51,
+          "value_end": 189838.85,
+          "fund_return": 0.026758
+        },
+        {
           "cik": "0001454502",
           "name": "TRIPLE FROND PARTNERS LLC",
-          "weight": 0.116098,
-          "sharpe": 0.9896,
-          "value_start": 170992.53,
-          "value_end": 146156.08,
+          "weight": 0.111903,
+          "sharpe": 0.9907,
+          "value_start": 163313.81,
+          "value_end": 139592.69,
           "fund_return": -0.145249
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.109606,
-          "sharpe": 0.9342,
-          "value_start": 161430.16,
-          "value_end": 138571.25,
-          "fund_return": -0.141602
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.101955,
+          "sharpe": 0.9026,
+          "value_start": 148795.72,
+          "value_end": 140033.27,
+          "fund_return": -0.058889
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.099993,
-          "sharpe": 0.8523,
-          "value_start": 147272.23,
-          "value_end": 135863.49,
-          "fund_return": -0.077467
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.100834,
+          "sharpe": 0.8927,
+          "value_start": 147159.05,
+          "value_end": 134858.31,
+          "fund_return": -0.083588
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.099797,
-          "sharpe": 0.8506,
-          "value_start": 146983.24,
-          "value_end": 133287.63,
+          "weight": 0.09607,
+          "sharpe": 0.8505,
+          "value_start": 140207.16,
+          "value_end": 127142.92,
           "fund_return": -0.093178
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.098452,
-          "sharpe": 0.8392,
-          "value_start": 145002.95,
-          "value_end": 137742.62,
-          "fund_return": -0.05007
+          "weight": 0.094657,
+          "sharpe": 0.838,
+          "value_start": 138144.66,
+          "value_end": 131227.68,
+          "fund_return": -0.050071
+        },
+        {
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.092349,
+          "sharpe": 0.8176,
+          "value_start": 134776.54,
+          "value_end": 123358.29,
+          "fund_return": -0.08472
         },
         {
           "cik": "0000889232",
           "name": "INVESTOR AB",
-          "weight": 0.09602,
-          "sharpe": 0.8184,
-          "value_start": 141420.39,
-          "value_end": 143667.08,
+          "weight": 0.092238,
+          "sharpe": 0.8166,
+          "value_start": 134614.56,
+          "value_end": 136753.13,
           "fund_return": 0.015887
         },
         {
           "cik": "0001540880",
           "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.095688,
-          "sharpe": 0.8156,
-          "value_start": 140931.45,
-          "value_end": 131151.32,
+          "weight": 0.091973,
+          "sharpe": 0.8143,
+          "value_start": 134227.35,
+          "value_end": 124912.46,
           "fund_return": -0.069396
         },
         {
           "cik": "0001466546",
           "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.095061,
-          "sharpe": 0.8103,
-          "value_start": 140008.0,
-          "value_end": 131292.39,
+          "weight": 0.091332,
+          "sharpe": 0.8086,
+          "value_start": 133292.18,
+          "value_end": 124994.63,
           "fund_return": -0.062251
-        },
-        {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.095046,
-          "sharpe": 0.8101,
-          "value_start": 139986.79,
-          "value_end": 126679.62,
-          "fund_return": -0.09506
-        },
-        {
-          "cik": "0001345929",
-          "name": "BROWN ADVISORY INC",
-          "weight": 0.09424,
-          "sharpe": 0.8033,
-          "value_start": 138798.63,
-          "value_end": 126425.28,
-          "fund_return": -0.089146
         }
       ],
       "benchmark_return": -0.067018
@@ -1555,100 +1555,100 @@
     {
       "date": "2022-11-15",
       "end_date": "2023-02-15",
-      "value_start": 1350836.77,
-      "value_end": 1404755.96,
-      "num_qualified": 32,
+      "value_start": 1372712.23,
+      "value_end": 1415090.85,
+      "num_qualified": 36,
       "num_funds": 10,
       "selected": [
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.106232,
-          "sharpe": 0.8284,
-          "value_start": 143502.19,
-          "value_end": 152102.93,
-          "fund_return": 0.059935
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.135272,
+          "sharpe": 1.107,
+          "value_start": 185689.51,
+          "value_end": 192309.7,
+          "fund_return": 0.035652
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.103975,
+          "sharpe": 0.8509,
+          "value_start": 142727.88,
+          "value_end": 146250.45,
+          "fund_return": 0.02468
+        },
+        {
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.101387,
+          "sharpe": 0.8297,
+          "value_start": 139174.59,
+          "value_end": 145853.21,
+          "fund_return": 0.047987
         },
         {
           "cik": "0000889232",
           "name": "INVESTOR AB",
-          "weight": 0.103319,
-          "sharpe": 0.8057,
-          "value_start": 139567.36,
-          "value_end": 127830.91,
+          "weight": 0.098236,
+          "sharpe": 0.8039,
+          "value_start": 134850.03,
+          "value_end": 123510.27,
           "fund_return": -0.084092
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.102607,
-          "sharpe": 0.8002,
-          "value_start": 138605.01,
-          "value_end": 144844.77,
-          "fund_return": 0.045018
-        },
-        {
-          "cik": "0000315014",
-          "name": "PITCAIRN COMPANY",
-          "weight": 0.100255,
-          "sharpe": 0.7818,
-          "value_start": 135427.62,
-          "value_end": 140860.9,
-          "fund_return": 0.040119
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.100126,
-          "sharpe": 0.7808,
-          "value_start": 135253.65,
-          "value_end": 141581.0,
+          "weight": 0.095401,
+          "sharpe": 0.7807,
+          "value_start": 130957.61,
+          "value_end": 137083.97,
           "fund_return": 0.046781
         },
         {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.098781,
-          "sharpe": 0.7703,
-          "value_start": 133437.46,
-          "value_end": 148404.55,
-          "fund_return": 0.112166
-        },
-        {
-          "cik": "0001466546",
-          "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.0974,
-          "sharpe": 0.7596,
-          "value_start": 131571.51,
-          "value_end": 137128.99,
-          "fund_return": 0.042239
+          "cik": "0000315014",
+          "name": "PITCAIRN COMPANY",
+          "weight": 0.095399,
+          "sharpe": 0.7807,
+          "value_start": 130955.87,
+          "value_end": 136209.73,
+          "fund_return": 0.040119
         },
         {
           "cik": "0001082917",
           "name": "GW&K INVESTMENT MANAGEMENT, LLC",
-          "weight": 0.09733,
-          "sharpe": 0.759,
-          "value_start": 131477.02,
-          "value_end": 137695.06,
+          "weight": 0.092724,
+          "sharpe": 0.7588,
+          "value_start": 127283.53,
+          "value_end": 133303.26,
           "fund_return": 0.047294
+        },
+        {
+          "cik": "0001466546",
+          "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
+          "weight": 0.092617,
+          "sharpe": 0.758,
+          "value_start": 127136.85,
+          "value_end": 132507.0,
+          "fund_return": 0.042239
         },
         {
           "cik": "0000883677",
           "name": "PANAGORA ASSET MANAGEMENT INC",
-          "weight": 0.097233,
-          "sharpe": 0.7583,
-          "value_start": 131346.52,
-          "value_end": 137415.21,
+          "weight": 0.092613,
+          "sharpe": 0.7579,
+          "value_start": 127131.31,
+          "value_end": 133005.24,
           "fund_return": 0.046204
         },
         {
-          "cik": "0001562230",
-          "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.096717,
-          "sharpe": 0.7542,
-          "value_start": 130648.43,
-          "value_end": 136891.66,
-          "fund_return": 0.047786
+          "cik": "0001444043",
+          "name": "Camber Capital Management LP",
+          "weight": 0.092376,
+          "sharpe": 0.756,
+          "value_start": 126805.06,
+          "value_end": 135058.03,
+          "fund_return": 0.065084
         }
       ],
       "benchmark_return": 0.043848
@@ -1656,100 +1656,100 @@
     {
       "date": "2023-02-15",
       "end_date": "2023-05-15",
-      "value_start": 1404755.96,
-      "value_end": 1375246.0,
-      "num_qualified": 34,
+      "value_start": 1415090.85,
+      "value_end": 1386322.0,
+      "num_qualified": 41,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.130932,
+          "sharpe": 1.1077,
+          "value_start": 185280.92,
+          "value_end": 183599.03,
+          "fund_return": -0.009078
+        },
+        {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.126321,
-          "sharpe": 1.023,
-          "value_start": 177449.84,
-          "value_end": 172639.4,
+          "weight": 0.120544,
+          "sharpe": 1.0199,
+          "value_start": 170581.27,
+          "value_end": 165957.02,
           "fund_return": -0.027109
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.10294,
-          "sharpe": 0.8336,
-          "value_start": 144606.06,
-          "value_end": 156113.76,
-          "fund_return": 0.07958
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.100127,
+          "sharpe": 0.8471,
+          "value_start": 141689.29,
+          "value_end": 130955.97,
+          "fund_return": -0.075753
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.099439,
-          "sharpe": 0.8053,
-          "value_start": 139687.85,
-          "value_end": 141757.56,
-          "fund_return": 0.014817
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.099133,
-          "sharpe": 0.8028,
-          "value_start": 139257.87,
-          "value_end": 125156.17,
-          "fund_return": -0.101263
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.098351,
+          "sharpe": 0.8321,
+          "value_start": 139175.84,
+          "value_end": 141113.56,
+          "fund_return": 0.013923
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.097375,
-          "sharpe": 0.7886,
-          "value_start": 136788.07,
-          "value_end": 136684.79,
+          "weight": 0.093082,
+          "sharpe": 0.7875,
+          "value_start": 131718.85,
+          "value_end": 131619.43,
           "fund_return": -0.000755
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.096926,
+          "weight": 0.092769,
           "sharpe": 0.7849,
-          "value_start": 136157.43,
-          "value_end": 138223.71,
+          "value_start": 131276.92,
+          "value_end": 133269.17,
           "fund_return": 0.015176
         },
         {
-          "cik": "0000883677",
-          "name": "PANAGORA ASSET MANAGEMENT INC",
-          "weight": 0.094486,
-          "sharpe": 0.7652,
-          "value_start": 132729.28,
-          "value_end": 130197.43,
-          "fund_return": -0.019075
+          "cik": "0001661462",
+          "name": "Tamarack Advisers, LP",
+          "weight": 0.092189,
+          "sharpe": 0.78,
+          "value_start": 130456.51,
+          "value_end": 122288.81,
+          "fund_return": -0.062609
+        },
+        {
+          "cik": "0001444043",
+          "name": "Camber Capital Management LP",
+          "weight": 0.091143,
+          "sharpe": 0.7711,
+          "value_start": 128975.45,
+          "value_end": 131211.8,
+          "fund_return": 0.017339
         },
         {
           "cik": "0001508512",
           "name": "DREXEL MORGAN & COMPANY .",
-          "weight": 0.09448,
+          "weight": 0.090436,
           "sharpe": 0.7651,
-          "value_start": 132721.56,
-          "value_end": 119925.96,
-          "fund_return": -0.096409
+          "value_start": 127975.52,
+          "value_end": 115637.47,
+          "fund_return": -0.09641
         },
         {
-          "cik": "0001562230",
-          "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.094454,
-          "sharpe": 0.7649,
-          "value_start": 132684.88,
-          "value_end": 131365.16,
-          "fund_return": -0.009946
-        },
-        {
-          "cik": "0001082917",
-          "name": "GW&K INVESTMENT MANAGEMENT, LLC",
-          "weight": 0.094446,
-          "sharpe": 0.7649,
-          "value_start": 132673.12,
-          "value_end": 123182.06,
-          "fund_return": -0.071537
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.090425,
+          "sharpe": 0.765,
+          "value_start": 127960.26,
+          "value_end": 130669.76,
+          "fund_return": 0.021174
         }
       ],
       "benchmark_return": 0.001357
@@ -1757,100 +1757,100 @@
     {
       "date": "2023-05-15",
       "end_date": "2023-08-15",
-      "value_start": 1375246.0,
-      "value_end": 1487614.99,
-      "num_qualified": 32,
+      "value_start": 1386322.0,
+      "value_end": 1458608.09,
+      "num_qualified": 39,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.13134,
+          "sharpe": 1.0879,
+          "value_start": 182079.04,
+          "value_end": 177204.3,
+          "fund_return": -0.026773
+        },
+        {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.124661,
-          "sharpe": 0.9918,
-          "value_start": 171438.95,
-          "value_end": 184840.59,
-          "fund_return": 0.078171
+          "weight": 0.119374,
+          "sharpe": 0.9887,
+          "value_start": 165490.96,
+          "value_end": 178427.65,
+          "fund_return": 0.078172
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.107214,
-          "sharpe": 0.853,
-          "value_start": 147445.72,
-          "value_end": 162921.12,
-          "fund_return": 0.104957
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.099434,
+          "sharpe": 0.8236,
+          "value_start": 137847.12,
+          "value_end": 136956.68,
+          "fund_return": -0.00646
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.100652,
-          "sharpe": 0.8008,
-          "value_start": 138421.06,
-          "value_end": 148915.26,
-          "fund_return": 0.075814
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.096193,
+          "sharpe": 0.7967,
+          "value_start": 133354.28,
+          "value_end": 146179.59,
+          "fund_return": 0.096175
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.097964,
-          "sharpe": 0.7794,
-          "value_start": 134724.02,
-          "value_end": 147300.83,
+          "weight": 0.094091,
+          "sharpe": 0.7793,
+          "value_start": 130440.15,
+          "value_end": 142617.04,
           "fund_return": 0.093352
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.097474,
-          "sharpe": 0.7755,
-          "value_start": 134050.82,
-          "value_end": 142386.73,
+          "weight": 0.093503,
+          "sharpe": 0.7745,
+          "value_start": 129625.1,
+          "value_end": 137685.78,
           "fund_return": 0.062185
         },
         {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.095228,
-          "sharpe": 0.7576,
-          "value_start": 130961.98,
-          "value_end": 141592.85,
-          "fund_return": 0.081175
+          "cik": "0001444043",
+          "name": "Camber Capital Management LP",
+          "weight": 0.092562,
+          "sharpe": 0.7667,
+          "value_start": 128320.59,
+          "value_end": 127452.21,
+          "fund_return": -0.006767
+        },
+        {
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.092028,
+          "sharpe": 0.7622,
+          "value_start": 127579.96,
+          "value_end": 138910.16,
+          "fund_return": 0.088809
         },
         {
           "cik": "0001466546",
           "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.094825,
-          "sharpe": 0.7544,
-          "value_start": 130408.25,
-          "value_end": 139971.81,
+          "weight": 0.090899,
+          "sharpe": 0.7529,
+          "value_start": 126015.01,
+          "value_end": 135256.39,
           "fund_return": 0.073336
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.094321,
-          "sharpe": 0.7504,
-          "value_start": 129715.18,
-          "value_end": 142471.33,
+          "weight": 0.090578,
+          "sharpe": 0.7502,
+          "value_start": 125569.79,
+          "value_end": 137918.29,
           "fund_return": 0.09834
-        },
-        {
-          "cik": "0000883677",
-          "name": "PANAGORA ASSET MANAGEMENT INC",
-          "weight": 0.093886,
-          "sharpe": 0.747,
-          "value_start": 129115.96,
-          "value_end": 139691.78,
-          "fund_return": 0.081909
-        },
-        {
-          "cik": "0001562230",
-          "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.093775,
-          "sharpe": 0.7461,
-          "value_start": 128964.07,
-          "value_end": 137522.68,
-          "fund_return": 0.066364
         }
       ],
       "benchmark_return": 0.077173
@@ -1858,100 +1858,100 @@
     {
       "date": "2023-08-15",
       "end_date": "2023-11-15",
-      "value_start": 1487614.99,
-      "value_end": 1522331.74,
-      "num_qualified": 40,
+      "value_start": 1458608.09,
+      "value_end": 1469798.03,
+      "num_qualified": 46,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.126196,
+          "sharpe": 1.0625,
+          "value_start": 184070.16,
+          "value_end": 171011.88,
+          "fund_return": -0.070942
+        },
+        {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.122246,
-          "sharpe": 1.0066,
-          "value_start": 181855.68,
-          "value_end": 185090.74,
-          "fund_return": 0.017789
+          "weight": 0.119209,
+          "sharpe": 1.0036,
+          "value_start": 173878.49,
+          "value_end": 176946.43,
+          "fund_return": 0.017644
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.107265,
-          "sharpe": 0.8833,
-          "value_start": 159569.18,
-          "value_end": 166473.69,
-          "fund_return": 0.04327
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.098254,
+          "sharpe": 0.8272,
+          "value_start": 143314.68,
+          "value_end": 155130.16,
+          "fund_return": 0.082444
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.099498,
-          "sharpe": 0.8193,
-          "value_start": 148014.14,
-          "value_end": 150429.72,
-          "fund_return": 0.01632
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.098459,
-          "sharpe": 0.8108,
-          "value_start": 146469.36,
-          "value_end": 150032.22,
-          "fund_return": 0.024325
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.095678,
+          "sharpe": 0.8055,
+          "value_start": 139557.13,
+          "value_end": 131834.91,
+          "fund_return": -0.055334
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.097814,
-          "sharpe": 0.8055,
-          "value_start": 145510.29,
-          "value_end": 150252.65,
+          "weight": 0.09566,
+          "sharpe": 0.8054,
+          "value_start": 139530.27,
+          "value_end": 144077.74,
           "fund_return": 0.032591
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.096815,
-          "sharpe": 0.7972,
-          "value_start": 144023.75,
-          "value_end": 145356.77,
-          "fund_return": 0.009256
+          "weight": 0.094569,
+          "sharpe": 0.7962,
+          "value_start": 137938.45,
+          "value_end": 139215.09,
+          "fund_return": 0.009255
+        },
+        {
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.093555,
+          "sharpe": 0.7877,
+          "value_start": 136460.69,
+          "value_end": 139406.63,
+          "fund_return": 0.021588
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.095589,
-          "sharpe": 0.7871,
-          "value_start": 142199.79,
-          "value_end": 146055.32,
+          "weight": 0.093469,
+          "sharpe": 0.7869,
+          "value_start": 136335.15,
+          "value_end": 140031.67,
           "fund_return": 0.027113
-        },
-        {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.094457,
-          "sharpe": 0.7778,
-          "value_start": 140516.25,
-          "value_end": 144356.66,
-          "fund_return": 0.027331
         },
         {
           "cik": "0001466546",
           "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.094143,
-          "sharpe": 0.7752,
-          "value_start": 140048.06,
-          "value_end": 142083.88,
-          "fund_return": 0.014537
+          "weight": 0.091896,
+          "sharpe": 0.7737,
+          "value_start": 134039.64,
+          "value_end": 135987.79,
+          "fund_return": 0.014534
         },
         {
           "cik": "0001540880",
           "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.093713,
-          "sharpe": 0.7717,
-          "value_start": 139408.49,
-          "value_end": 142200.08,
-          "fund_return": 0.020025
+          "weight": 0.091514,
+          "sharpe": 0.7705,
+          "value_start": 133483.43,
+          "value_end": 136155.74,
+          "fund_return": 0.02002
         }
       ],
       "benchmark_return": 0.018864
@@ -1959,99 +1959,99 @@
     {
       "date": "2023-11-15",
       "end_date": "2024-02-15",
-      "value_start": 1522331.74,
-      "value_end": 1726778.04,
-      "num_qualified": 41,
+      "value_start": 1469798.03,
+      "value_end": 1635346.0,
+      "num_qualified": 45,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.121816,
+          "sharpe": 1.0146,
+          "value_start": 179045.5,
+          "value_end": 194794.26,
+          "fund_return": 0.08796
+        },
+        {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.121374,
-          "sharpe": 0.9957,
-          "value_start": 184771.53,
-          "value_end": 205739.56,
-          "fund_return": 0.113481
+          "weight": 0.119187,
+          "sharpe": 0.9927,
+          "value_start": 175181.17,
+          "value_end": 194619.27,
+          "fund_return": 0.11096
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.107994,
-          "sharpe": 0.8859,
-          "value_start": 164401.94,
-          "value_end": 188372.73,
-          "fund_return": 0.145806
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.099364,
-          "sharpe": 0.8151,
-          "value_start": 151265.06,
-          "value_end": 170628.07,
-          "fund_return": 0.128007
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.09834,
-          "sharpe": 0.8067,
-          "value_start": 149705.47,
-          "value_end": 178360.35,
-          "fund_return": 0.191408
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.101799,
+          "sharpe": 0.8478,
+          "value_start": 149624.09,
+          "value_end": 168690.14,
+          "fund_return": 0.127426
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.098235,
+          "weight": 0.096748,
           "sharpe": 0.8058,
-          "value_start": 149546.22,
-          "value_end": 169799.03,
-          "fund_return": 0.135428
+          "value_start": 142199.3,
+          "value_end": 161457.15,
+          "fund_return": 0.135429
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.096197,
-          "sharpe": 0.7891,
-          "value_start": 146443.22,
-          "value_end": 163416.9,
-          "fund_return": 0.115906
+          "weight": 0.094627,
+          "sharpe": 0.7881,
+          "value_start": 139082.3,
+          "value_end": 155202.69,
+          "fund_return": 0.115905
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.09587,
-          "sharpe": 0.7864,
-          "value_start": 145946.47,
-          "value_end": 166536.56,
+          "weight": 0.094405,
+          "sharpe": 0.7863,
+          "value_start": 138755.81,
+          "value_end": 158331.46,
           "fund_return": 0.14108
         },
         {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.094824,
-          "sharpe": 0.7779,
-          "value_start": 144352.87,
-          "value_end": 163219.11,
-          "fund_return": 0.130695
+          "cik": "0001483864",
+          "name": "JBF Capital, Inc.",
+          "weight": 0.094205,
+          "sharpe": 0.7846,
+          "value_start": 138461.89,
+          "value_end": 153821.92,
+          "fund_return": 0.110933
+        },
+        {
+          "cik": "0001399386",
+          "name": "Bandera Partners LLC",
+          "weight": 0.092542,
+          "sharpe": 0.7707,
+          "value_start": 136018.51,
+          "value_end": 143954.27,
+          "fund_return": 0.058343
         },
         {
           "cik": "0001466546",
           "name": "MITSUBISHI UFJ ASSET MANAGEMENT COMPANY ., LTD.",
-          "weight": 0.093971,
-          "sharpe": 0.7709,
-          "value_start": 143054.29,
-          "value_end": 159493.74,
-          "fund_return": 0.114918
+          "weight": 0.092375,
+          "sharpe": 0.7694,
+          "value_start": 135772.32,
+          "value_end": 151374.59,
+          "fund_return": 0.114915
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.093833,
-          "sharpe": 0.7697,
-          "value_start": 142844.68,
-          "value_end": 161211.98,
+          "weight": 0.092296,
+          "sharpe": 0.7687,
+          "value_start": 135657.15,
+          "value_end": 153100.27,
           "fund_return": 0.128582
         }
       ],
@@ -2060,100 +2060,100 @@
     {
       "date": "2024-02-15",
       "end_date": "2024-05-15",
-      "value_start": 1726778.04,
-      "value_end": 1835147.32,
-      "num_qualified": 47,
+      "value_start": 1635346.0,
+      "value_end": 1743373.18,
+      "num_qualified": 56,
       "num_funds": 10,
       "selected": [
         {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.117514,
+          "sharpe": 1.0371,
+          "value_start": 192176.09,
+          "value_end": 188946.12,
+          "fund_return": -0.016807
+        },
+        {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.118434,
-          "sharpe": 1.0244,
-          "value_start": 204508.9,
-          "value_end": 240179.91,
+          "weight": 0.115629,
+          "sharpe": 1.0204,
+          "value_start": 189093.3,
+          "value_end": 222075.47,
           "fund_return": 0.174423
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.107411,
-          "sharpe": 0.929,
-          "value_start": 185474.48,
-          "value_end": 196390.26,
-          "fund_return": 0.058853
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.10164,
+          "sharpe": 0.897,
+          "value_start": 166216.8,
+          "value_end": 178425.51,
+          "fund_return": 0.07345
         },
         {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.100086,
-          "sharpe": 0.8657,
-          "value_start": 172826.21,
-          "value_end": 177443.31,
-          "fund_return": 0.026715
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.098331,
-          "sharpe": 0.8505,
-          "value_start": 169795.96,
-          "value_end": 178048.44,
-          "fund_return": 0.048602
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.100629,
+          "sharpe": 0.888,
+          "value_start": 164563.18,
+          "value_end": 177579.11,
+          "fund_return": 0.079094
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.097892,
-          "sharpe": 0.8467,
-          "value_start": 169038.15,
-          "value_end": 177394.35,
+          "weight": 0.095935,
+          "sharpe": 0.8466,
+          "value_start": 156886.85,
+          "value_end": 164642.35,
           "fund_return": 0.049434
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.097219,
-          "sharpe": 0.8409,
-          "value_start": 167875.68,
-          "value_end": 175970.94,
+          "weight": 0.095263,
+          "sharpe": 0.8407,
+          "value_start": 155787.44,
+          "value_end": 163299.78,
           "fund_return": 0.048222
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.096699,
-          "sharpe": 0.8364,
-          "value_start": 166977.62,
-          "value_end": 175261.35,
+          "weight": 0.09466,
+          "sharpe": 0.8354,
+          "value_start": 154801.97,
+          "value_end": 162481.66,
           "fund_return": 0.04961
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.095076,
-          "sharpe": 0.8223,
-          "value_start": 164174.62,
-          "value_end": 174663.47,
+          "weight": 0.093063,
+          "sharpe": 0.8213,
+          "value_start": 152190.16,
+          "value_end": 161913.32,
           "fund_return": 0.063888
         },
         {
-          "cik": "0001540880",
-          "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.094796,
-          "sharpe": 0.8199,
-          "value_start": 163691.41,
-          "value_end": 171459.75,
-          "fund_return": 0.047457
+          "cik": "0001600285",
+          "name": "BlueSpruce Investments, LP",
+          "weight": 0.092853,
+          "sharpe": 0.8194,
+          "value_start": 151846.84,
+          "value_end": 155000.1,
+          "fund_return": 0.020766
         },
         {
-          "cik": "0001454424",
-          "name": "ARCHON PARTNERS LLC",
-          "weight": 0.094057,
-          "sharpe": 0.8135,
-          "value_start": 162415.01,
-          "value_end": 168335.54,
-          "fund_return": 0.036453
+          "cik": "0001511702",
+          "name": "Deccan Value Investors L.P.",
+          "weight": 0.092814,
+          "sharpe": 0.8191,
+          "value_start": 151783.36,
+          "value_end": 169009.78,
+          "fund_return": 0.113493
         }
       ],
       "benchmark_return": 0.059002
@@ -2161,100 +2161,100 @@
     {
       "date": "2024-05-15",
       "end_date": "2024-08-15",
-      "value_start": 1835147.32,
-      "value_end": 1898697.36,
-      "num_qualified": 50,
+      "value_start": 1743373.18,
+      "value_end": 1780066.04,
+      "num_qualified": 59,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.121833,
-          "sharpe": 1.076,
-          "value_start": 223581.75,
-          "value_end": 216829.19,
+          "weight": 0.118783,
+          "sharpe": 1.0721,
+          "value_start": 207083.3,
+          "value_end": 200829.01,
           "fund_return": -0.030202
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.106283,
-          "sharpe": 0.9386,
-          "value_start": 195045.08,
-          "value_end": 207895.05,
-          "fund_return": 0.065882
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.112652,
+          "sharpe": 1.0167,
+          "value_start": 196394.31,
+          "value_end": 206410.42,
+          "fund_return": 0.051
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.102726,
+          "sharpe": 0.9271,
+          "value_start": 179090.49,
+          "value_end": 184089.09,
+          "fund_return": 0.027911
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.100637,
+          "sharpe": 0.9083,
+          "value_start": 175447.19,
+          "value_end": 174556.65,
+          "fund_return": -0.005076
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.097969,
-          "sharpe": 0.8652,
-          "value_start": 179786.95,
-          "value_end": 182557.36,
+          "weight": 0.095229,
+          "sharpe": 0.8595,
+          "value_start": 166019.83,
+          "value_end": 168578.1,
           "fund_return": 0.015409
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.097868,
-          "sharpe": 0.8643,
-          "value_start": 179602.38,
-          "value_end": 185247.03,
-          "fund_return": 0.031429
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.097228,
-          "sharpe": 0.8587,
-          "value_start": 178427.98,
-          "value_end": 185509.06,
-          "fund_return": 0.039686
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.096696,
-          "sharpe": 0.854,
-          "value_start": 177451.55,
-          "value_end": 190668.28,
+          "weight": 0.09461,
+          "sharpe": 0.8539,
+          "value_start": 164940.55,
+          "value_end": 177225.45,
           "fund_return": 0.074481
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.096365,
-          "sharpe": 0.851,
-          "value_start": 176843.59,
-          "value_end": 185115.23,
+          "weight": 0.094274,
+          "sharpe": 0.8509,
+          "value_start": 164354.61,
+          "value_end": 172042.1,
           "fund_return": 0.046774
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.096248,
-          "sharpe": 0.85,
-          "value_start": 176629.15,
-          "value_end": 182212.61,
+          "weight": 0.09407,
+          "sharpe": 0.849,
+          "value_start": 163998.81,
+          "value_end": 169183.02,
           "fund_return": 0.031611
+        },
+        {
+          "cik": "0001511702",
+          "name": "Deccan Value Investors L.P.",
+          "weight": 0.093826,
+          "sharpe": 0.8468,
+          "value_start": 163572.96,
+          "value_end": 158391.61,
+          "fund_return": -0.031676
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.09536,
-          "sharpe": 0.8422,
-          "value_start": 175000.1,
-          "value_end": 181774.54,
+          "weight": 0.093194,
+          "sharpe": 0.8411,
+          "value_start": 162471.15,
+          "value_end": 168760.6,
           "fund_return": 0.038711
-        },
-        {
-          "cik": "0001540880",
-          "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.09415,
-          "sharpe": 0.8315,
-          "value_start": 172778.78,
-          "value_end": 180889.0,
-          "fund_return": 0.04694
         }
       ],
       "benchmark_return": 0.047831
@@ -2262,100 +2262,100 @@
     {
       "date": "2024-08-15",
       "end_date": "2024-11-15",
-      "value_start": 1898697.36,
-      "value_end": 2032538.28,
-      "num_qualified": 51,
+      "value_start": 1780066.04,
+      "value_end": 1890017.35,
+      "num_qualified": 61,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.117954,
-          "sharpe": 1.0425,
-          "value_start": 223958.26,
-          "value_end": 242432.06,
+          "weight": 0.115474,
+          "sharpe": 1.0387,
+          "value_start": 205551.36,
+          "value_end": 222506.84,
           "fund_return": 0.082488
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.107321,
-          "sharpe": 0.9485,
-          "value_start": 203770.38,
-          "value_end": 215510.27,
-          "fund_return": 0.057613
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.113792,
+          "sharpe": 1.0235,
+          "value_start": 202557.91,
+          "value_end": 200689.81,
+          "fund_return": -0.009223
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.103222,
+          "sharpe": 0.9285,
+          "value_start": 183741.71,
+          "value_end": 194738.46,
+          "fund_return": 0.059849
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.099078,
+          "sharpe": 0.8912,
+          "value_start": 176364.92,
+          "value_end": 186518.2,
+          "fund_return": 0.05757
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.09818,
-          "sharpe": 0.8677,
-          "value_start": 186415.0,
-          "value_end": 193923.55,
+          "weight": 0.09646,
+          "sharpe": 0.8676,
+          "value_start": 171705.12,
+          "value_end": 178621.16,
           "fund_return": 0.040279
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.097607,
-          "sharpe": 0.8626,
-          "value_start": 185326.51,
-          "value_end": 199512.59,
-          "fund_return": 0.076546
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.097573,
-          "sharpe": 0.8623,
-          "value_start": 185261.04,
-          "value_end": 194426.02,
-          "fund_return": 0.049471
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.097171,
-          "sharpe": 0.8588,
-          "value_start": 184497.48,
-          "value_end": 193948.06,
+          "weight": 0.095456,
+          "sharpe": 0.8586,
+          "value_start": 169918.13,
+          "value_end": 178621.88,
           "fund_return": 0.051223
-        },
-        {
-          "cik": "0001536411",
-          "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.096737,
-          "sharpe": 0.855,
-          "value_start": 183674.81,
-          "value_end": 215893.97,
-          "fund_return": 0.175414
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.09648,
-          "sharpe": 0.8527,
-          "value_start": 183186.97,
-          "value_end": 193552.55,
+          "weight": 0.094689,
+          "sharpe": 0.8517,
+          "value_start": 168553.24,
+          "value_end": 178090.78,
           "fund_return": 0.056585
+        },
+        {
+          "cik": "0001536411",
+          "name": "DUQUESNE FAMILY OFFICE LLC",
+          "weight": 0.094427,
+          "sharpe": 0.8494,
+          "value_start": 168087.08,
+          "value_end": 197571.93,
+          "fund_return": 0.175414
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.095868,
-          "sharpe": 0.8473,
-          "value_start": 182024.97,
-          "value_end": 191731.76,
+          "weight": 0.09408,
+          "sharpe": 0.8462,
+          "value_start": 167468.73,
+          "value_end": 176399.26,
           "fund_return": 0.053327
         },
         {
           "cik": "0001540880",
           "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.095108,
-          "sharpe": 0.8406,
-          "value_start": 180581.94,
-          "value_end": 191607.45,
-          "fund_return": 0.061055
+          "weight": 0.093321,
+          "sharpe": 0.8394,
+          "value_start": 166117.85,
+          "value_end": 176259.04,
+          "fund_return": 0.061048
         }
       ],
       "benchmark_return": 0.062589
@@ -2363,99 +2363,99 @@
     {
       "date": "2024-11-15",
       "end_date": "2025-02-18",
-      "value_start": 2032538.28,
-      "value_end": 2168368.78,
-      "num_qualified": 58,
+      "value_start": 1890017.35,
+      "value_end": 1984905.05,
+      "num_qualified": 70,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.117598,
-          "sharpe": 1.0565,
-          "value_start": 239022.56,
-          "value_end": 263150.67,
+          "weight": 0.115398,
+          "sharpe": 1.0527,
+          "value_start": 218103.29,
+          "value_end": 240119.7,
           "fund_return": 0.100945
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.106531,
-          "sharpe": 0.957,
-          "value_start": 216528.07,
-          "value_end": 243358.96,
-          "fund_return": 0.123914
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.110402,
+          "sharpe": 1.0071,
+          "value_start": 208661.02,
+          "value_end": 211896.8,
+          "fund_return": 0.015507
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.104005,
+          "sharpe": 0.9488,
+          "value_start": 196571.2,
+          "value_end": 200653.96,
+          "fund_return": 0.02077
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.098601,
+          "sharpe": 0.8995,
+          "value_start": 186357.68,
+          "value_end": 187726.5,
+          "fund_return": 0.007345
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.100232,
-          "sharpe": 0.9005,
-          "value_start": 203725.89,
-          "value_end": 219795.99,
+          "weight": 0.098102,
+          "sharpe": 0.8949,
+          "value_start": 185414.05,
+          "value_end": 200039.7,
           "fund_return": 0.078881
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.09764,
-          "sharpe": 0.8772,
-          "value_start": 198456.06,
-          "value_end": 203504.25,
-          "fund_return": 0.025437
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.096804,
-          "sharpe": 0.8697,
-          "value_start": 196757.76,
-          "value_end": 206347.85,
-          "fund_return": 0.048741
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.096798,
-          "sharpe": 0.8696,
-          "value_start": 196746.13,
-          "value_end": 206975.36,
+          "weight": 0.095316,
+          "sharpe": 0.8695,
+          "value_start": 180148.5,
+          "value_end": 189514.79,
           "fund_return": 0.051992
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.096777,
-          "sharpe": 0.8694,
-          "value_start": 196702.72,
-          "value_end": 207635.63,
+          "weight": 0.095283,
+          "sharpe": 0.8692,
+          "value_start": 180087.36,
+          "value_end": 190096.79,
           "fund_return": 0.055581
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.0966,
-          "sharpe": 0.8678,
-          "value_start": 196343.37,
-          "value_end": 204612.14,
+          "weight": 0.095023,
+          "sharpe": 0.8669,
+          "value_start": 179595.41,
+          "value_end": 187158.88,
           "fund_return": 0.042114
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.095698,
-          "sharpe": 0.8597,
-          "value_start": 194509.27,
-          "value_end": 208945.39,
+          "weight": 0.094126,
+          "sharpe": 0.8587,
+          "value_start": 177899.67,
+          "value_end": 191103.07,
           "fund_return": 0.074218
         },
         {
           "cik": "0001540880",
           "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.095322,
-          "sharpe": 0.8563,
-          "value_start": 193746.44,
-          "value_end": 204042.54,
+          "weight": 0.093745,
+          "sharpe": 0.8552,
+          "value_start": 177179.17,
+          "value_end": 186594.86,
           "fund_return": 0.053142
         }
       ],
@@ -2464,100 +2464,100 @@
     {
       "date": "2025-02-18",
       "end_date": "2025-05-15",
-      "value_start": 2168368.78,
-      "value_end": 2084292.68,
-      "num_qualified": 60,
+      "value_start": 1984905.05,
+      "value_end": 1911762.6,
+      "num_qualified": 78,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.117393,
-          "sharpe": 1.0798,
-          "value_start": 254551.78,
-          "value_end": 238801.97,
+          "weight": 0.115952,
+          "sharpe": 1.0761,
+          "value_start": 230153.27,
+          "value_end": 215913.07,
           "fund_return": -0.061873
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.107578,
-          "sharpe": 0.9895,
-          "value_start": 233268.59,
-          "value_end": 215521.29,
-          "fund_return": -0.076081
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.107844,
+          "sharpe": 1.0008,
+          "value_start": 214060.71,
+          "value_end": 200855.23,
+          "fund_return": -0.06169
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.101954,
+          "sharpe": 0.9462,
+          "value_start": 202368.66,
+          "value_end": 201054.89,
+          "fund_return": -0.006492
         },
         {
           "cik": "0001631014",
           "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.102528,
+          "weight": 0.101616,
           "sharpe": 0.943,
-          "value_start": 222317.59,
-          "value_end": 222374.96,
+          "value_start": 201698.97,
+          "value_end": 201751.1,
           "fund_return": 0.000258
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.099301,
-          "sharpe": 0.9134,
-          "value_start": 215321.65,
-          "value_end": 210145.88,
+          "weight": 0.097835,
+          "sharpe": 0.9079,
+          "value_start": 194193.28,
+          "value_end": 189525.38,
           "fund_return": -0.024037
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.095816,
+          "sharpe": 0.8892,
+          "value_start": 190185.13,
+          "value_end": 174519.64,
+          "fund_return": -0.08237
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.095984,
-          "sharpe": 0.8828,
-          "value_start": 208127.95,
-          "value_end": 198113.49,
+          "weight": 0.095111,
+          "sharpe": 0.8827,
+          "value_start": 188786.46,
+          "value_end": 179702.68,
           "fund_return": -0.048117
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.095899,
-          "sharpe": 0.8821,
-          "value_start": 207945.26,
-          "value_end": 203641.27,
+          "weight": 0.094934,
+          "sharpe": 0.881,
+          "value_start": 188434.91,
+          "value_end": 184534.75,
           "fund_return": -0.020698
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.095391,
-          "sharpe": 0.8774,
-          "value_start": 206842.85,
-          "value_end": 199393.6,
-          "fund_return": -0.036014
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.095383,
+          "weight": 0.094535,
           "sharpe": 0.8773,
-          "value_start": 206824.95,
-          "value_end": 198397.79,
-          "fund_return": -0.040745
+          "value_start": 187642.25,
+          "value_end": 180884.53,
+          "fund_return": -0.036014
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.095354,
-          "sharpe": 0.877,
-          "value_start": 206762.27,
-          "value_end": 201951.22,
+          "weight": 0.094403,
+          "sharpe": 0.8761,
+          "value_start": 187381.4,
+          "value_end": 183021.32,
           "fund_return": -0.023268
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.095189,
-          "sharpe": 0.8755,
-          "value_start": 206405.89,
-          "value_end": 195951.22,
-          "fund_return": -0.050651
         }
       ],
       "benchmark_return": -0.031555
@@ -2565,99 +2565,99 @@
     {
       "date": "2025-05-15",
       "end_date": "2025-08-15",
-      "value_start": 2084292.68,
-      "value_end": 2297877.77,
-      "num_qualified": 53,
+      "value_start": 1911762.6,
+      "value_end": 2088367.14,
+      "num_qualified": 63,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.115658,
-          "sharpe": 1.011,
-          "value_start": 241064.93,
-          "value_end": 292479.48,
+          "weight": 0.114223,
+          "sharpe": 1.0075,
+          "value_start": 218367.87,
+          "value_end": 264941.56,
           "fund_return": 0.213281
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.105876,
-          "sharpe": 0.9255,
-          "value_start": 220675.73,
-          "value_end": 242982.11,
-          "fund_return": 0.101082
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.108065,
+          "sharpe": 0.9532,
+          "value_start": 206595.17,
+          "value_end": 219367.58,
+          "fund_return": 0.061823
         },
         {
           "cik": "0001631014",
           "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.104392,
+          "weight": 0.103453,
           "sharpe": 0.9125,
-          "value_start": 217584.21,
-          "value_end": 234683.03,
-          "fund_return": 0.078585
+          "value_start": 197777.98,
+          "value_end": 213320.24,
+          "fund_return": 0.078584
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.103219,
+          "sharpe": 0.9104,
+          "value_start": 197330.1,
+          "value_end": 205580.54,
+          "fund_return": 0.04181
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.099833,
-          "sharpe": 0.8726,
-          "value_start": 208082.07,
-          "value_end": 229151.26,
+          "weight": 0.098349,
+          "sharpe": 0.8675,
+          "value_start": 188019.74,
+          "value_end": 207057.53,
           "fund_return": 0.101254
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.096162,
-          "sharpe": 0.8406,
-          "value_start": 200430.3,
-          "value_end": 217785.57,
-          "fund_return": 0.08659
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.096011,
-          "sharpe": 0.8392,
-          "value_start": 200115.22,
-          "value_end": 218923.19,
+          "weight": 0.095039,
+          "sharpe": 0.8383,
+          "value_start": 181691.7,
+          "value_end": 198768.09,
           "fund_return": 0.093986
-        },
-        {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.095876,
-          "sharpe": 0.8381,
-          "value_start": 199833.44,
-          "value_end": 210831.78,
-          "fund_return": 0.055038
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.095856,
-          "sharpe": 0.8379,
-          "value_start": 199792.24,
-          "value_end": 213874.51,
-          "fund_return": 0.070485
+          "weight": 0.09489,
+          "sharpe": 0.837,
+          "value_start": 181407.45,
+          "value_end": 194193.82,
+          "fund_return": 0.070484
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.095452,
-          "sharpe": 0.8344,
-          "value_start": 198950.84,
-          "value_end": 223528.14,
-          "fund_return": 0.123535
+          "weight": 0.094586,
+          "sharpe": 0.8343,
+          "value_start": 180826.27,
+          "value_end": 203164.52,
+          "fund_return": 0.123534
+        },
+        {
+          "cik": "0001517137",
+          "name": "Starboard Value LP",
+          "weight": 0.094165,
+          "sharpe": 0.8306,
+          "value_start": 180021.13,
+          "value_end": 187821.08,
+          "fund_return": 0.043328
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.094883,
-          "sharpe": 0.8294,
-          "value_start": 197763.71,
-          "value_end": 213638.72,
+          "weight": 0.09401,
+          "sharpe": 0.8292,
+          "value_start": 179725.18,
+          "value_end": 194152.18,
           "fund_return": 0.080273
         }
       ],
@@ -2666,100 +2666,100 @@
     {
       "date": "2025-08-15",
       "end_date": "2025-11-17",
-      "value_start": 2297877.77,
-      "value_end": 2482288.67,
-      "num_qualified": 61,
+      "value_start": 2088367.14,
+      "value_end": 2277330.76,
+      "num_qualified": 75,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.118791,
-          "sharpe": 1.069,
-          "value_start": 272967.67,
-          "value_end": 399252.38,
+          "weight": 0.117573,
+          "sharpe": 1.0655,
+          "value_start": 245536.48,
+          "value_end": 359130.6,
           "fund_return": 0.462636
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.105451,
-          "sharpe": 0.9489,
-          "value_start": 242313.86,
-          "value_end": 246678.35,
-          "fund_return": 0.018012
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.106173,
+          "sharpe": 0.9622,
+          "value_start": 221728.75,
+          "value_end": 242173.16,
+          "fund_return": 0.092205
         },
         {
           "cik": "0001631014",
           "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.103448,
+          "weight": 0.102719,
           "sharpe": 0.9309,
-          "value_start": 237711.88,
-          "value_end": 238314.26,
+          "value_start": 214514.99,
+          "value_end": 215058.56,
           "fund_return": 0.002534
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.101503,
+          "sharpe": 0.9199,
+          "value_start": 211975.48,
+          "value_end": 210162.6,
+          "fund_return": -0.008552
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.099433,
-          "sharpe": 0.8948,
-          "value_start": 228484.19,
-          "value_end": 259360.79,
+          "weight": 0.098168,
+          "sharpe": 0.8897,
+          "value_start": 205010.68,
+          "value_end": 232715.14,
           "fund_return": 0.135137
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.096685,
-          "sharpe": 0.87,
-          "value_start": 222170.02,
-          "value_end": 226732.69,
+          "weight": 0.095896,
+          "sharpe": 0.8691,
+          "value_start": 200266.25,
+          "value_end": 204379.08,
           "fund_return": 0.020537
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.096281,
-          "sharpe": 0.8664,
-          "value_start": 221241.8,
-          "value_end": 231818.25,
+          "weight": 0.095594,
+          "sharpe": 0.8663,
+          "value_start": 199635.6,
+          "value_end": 209179.18,
           "fund_return": 0.047805
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.095585,
-          "sharpe": 0.8602,
-          "value_start": 219643.74,
-          "value_end": 225559.47,
+          "weight": 0.094811,
+          "sharpe": 0.8592,
+          "value_start": 198000.98,
+          "value_end": 203333.75,
           "fund_return": 0.026933
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.095571,
-          "sharpe": 0.86,
-          "value_start": 219610.04,
-          "value_end": 229794.66,
-          "fund_return": 0.046376
         },
         {
           "cik": "0001566030",
           "name": "INVESTMENT HOUSE LLC",
-          "weight": 0.094767,
-          "sharpe": 0.8528,
-          "value_start": 217763.52,
-          "value_end": 218182.88,
+          "weight": 0.09408,
+          "sharpe": 0.8526,
+          "value_start": 196474.5,
+          "value_end": 196852.85,
           "fund_return": 0.001926
         },
         {
-          "cik": "0001553733",
-          "name": "BRAVE WARRIOR ADVISORS, LLC",
-          "weight": 0.093987,
-          "sharpe": 0.8458,
-          "value_start": 215971.05,
-          "value_end": 206594.94,
-          "fund_return": -0.043414
+          "cik": "0001540656",
+          "name": "Gladius Capital Management LP",
+          "weight": 0.093481,
+          "sharpe": 0.8472,
+          "value_start": 195223.43,
+          "value_end": 204345.85,
+          "fund_return": 0.046728
         }
       ],
       "benchmark_return": 0.037724
@@ -2767,100 +2767,100 @@
     {
       "date": "2025-11-17",
       "end_date": "2026-02-17",
-      "value_start": 2482288.67,
-      "value_end": 2547228.03,
-      "num_qualified": 61,
+      "value_start": 2277330.76,
+      "value_end": 2378685.88,
+      "num_qualified": 75,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.128902,
-          "sharpe": 1.1765,
-          "value_start": 319972.89,
-          "value_end": 376740.31,
+          "weight": 0.127154,
+          "sharpe": 1.1731,
+          "value_start": 289571.53,
+          "value_end": 340945.31,
           "fund_return": 0.177413
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.103333,
-          "sharpe": 0.9431,
-          "value_start": 256502.78,
-          "value_end": 257203.24,
-          "fund_return": 0.002731
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.106494,
+          "sharpe": 0.9825,
+          "value_start": 242522.61,
+          "value_end": 266347.82,
+          "fund_return": 0.098239
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.101331,
-          "sharpe": 0.9248,
-          "value_start": 251533.84,
-          "value_end": 264217.72,
+          "weight": 0.099698,
+          "sharpe": 0.9198,
+          "value_start": 227044.96,
+          "value_end": 238493.96,
           "fund_return": 0.050426
         },
         {
           "cik": "0001631014",
           "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.100509,
+          "weight": 0.09943,
           "sharpe": 0.9173,
-          "value_start": 249492.87,
-          "value_end": 223560.25,
+          "value_start": 226435.59,
+          "value_end": 202899.57,
           "fund_return": -0.103941
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.097765,
+          "sharpe": 0.902,
+          "value_start": 222644.08,
+          "value_end": 232165.9,
+          "fund_return": 0.042767
+        },
+        {
+          "cik": "0002105906",
+          "name": "ION Fund Management Ltd",
+          "weight": 0.094838,
+          "sharpe": 0.875,
+          "value_start": 215978.37,
+          "value_end": 247180.01,
+          "fund_return": 0.144466
         },
         {
           "cik": "0001505961",
           "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.095552,
-          "sharpe": 0.8721,
-          "value_start": 237186.65,
-          "value_end": 227312.85,
+          "weight": 0.094518,
+          "sharpe": 0.872,
+          "value_start": 215248.87,
+          "value_end": 206288.32,
           "fund_return": -0.041629
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.095057,
-          "sharpe": 0.8676,
-          "value_start": 235959.21,
-          "value_end": 244609.22,
+          "weight": 0.093933,
+          "sharpe": 0.8666,
+          "value_start": 213916.25,
+          "value_end": 221758.19,
           "fund_return": 0.036659
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.09491,
-          "sharpe": 0.8662,
-          "value_start": 235595.05,
-          "value_end": 242513.96,
-          "fund_return": 0.029368
         },
         {
           "cik": "0000315014",
           "name": "PITCAIRN COMPANY",
-          "weight": 0.094412,
-          "sharpe": 0.8617,
-          "value_start": 234358.42,
-          "value_end": 245146.88,
-          "fund_return": 0.046034
+          "weight": 0.093302,
+          "sharpe": 0.8608,
+          "value_start": 212478.61,
+          "value_end": 221868.55,
+          "fund_return": 0.044192
         },
         {
-          "cik": "0001456670",
-          "name": "DNB ASSET MANAGEMENT AS",
-          "weight": 0.093319,
-          "sharpe": 0.8517,
-          "value_start": 231645.03,
-          "value_end": 232033.03,
-          "fund_return": 0.001675
-        },
-        {
-          "cik": "0001540880",
-          "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.092673,
-          "sharpe": 0.8458,
-          "value_start": 230041.94,
-          "value_end": 233890.57,
-          "fund_return": 0.01673
+          "cik": "0001540656",
+          "name": "Gladius Capital Management LP",
+          "weight": 0.092867,
+          "sharpe": 0.8568,
+          "value_start": 211489.9,
+          "value_end": 200738.24,
+          "fund_return": -0.050838
         }
       ],
       "benchmark_return": 0.028748
@@ -2868,100 +2868,100 @@
     {
       "date": "2026-02-17",
       "end_date": "2026-05-15",
-      "value_start": 2547228.03,
-      "value_end": 2740428.44,
-      "num_qualified": 68,
+      "value_start": 2378685.88,
+      "value_end": 2454757.24,
+      "num_qualified": 93,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.129148,
-          "sharpe": 1.2114,
-          "value_start": 328969.91,
-          "value_end": 394662.16,
+          "weight": 0.125694,
+          "sharpe": 1.2081,
+          "value_start": 298987.2,
+          "value_end": 358692.18,
           "fund_return": 0.199691
         },
         {
           "cik": "0001651960",
           "name": "ARCUS CAPITAL PARTNERS, LLC",
-          "weight": 0.116663,
-          "sharpe": 1.0943,
-          "value_start": 297168.05,
-          "value_end": 293766.22,
+          "weight": 0.113844,
+          "sharpe": 1.0942,
+          "value_start": 270799.7,
+          "value_end": 267699.73,
           "fund_return": -0.011447
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.099455,
-          "sharpe": 0.9329,
-          "value_start": 253333.71,
-          "value_end": 284071.11,
-          "fund_return": 0.121332
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.104538,
+          "sharpe": 1.0048,
+          "value_start": 248664.25,
+          "value_end": 234874.67,
+          "fund_return": -0.055455
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.099109,
-          "sharpe": 0.9296,
-          "value_start": 252454.25,
-          "value_end": 253329.76,
+          "weight": 0.096206,
+          "sharpe": 0.9247,
+          "value_start": 228842.69,
+          "value_end": 229636.32,
           "fund_return": 0.003468
+        },
+        {
+          "cik": "0001662906",
+          "name": "Atalan Capital Partners, LP",
+          "weight": 0.095697,
+          "sharpe": 0.9198,
+          "value_start": 227634.06,
+          "value_end": 256613.78,
+          "fund_return": 0.127308
+        },
+        {
+          "cik": "0002105906",
+          "name": "ION Fund Management Ltd",
+          "weight": 0.094946,
+          "sharpe": 0.9126,
+          "value_start": 225845.6,
+          "value_end": 244689.76,
+          "fund_return": 0.083438
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.094893,
+          "sharpe": 0.9121,
+          "value_start": 225721.54,
+          "value_end": 215764.33,
+          "fund_return": -0.044113
         },
         {
           "cik": "0001641866",
           "name": "IFP ADVISORS, INC",
-          "weight": 0.095727,
-          "sharpe": 0.8979,
-          "value_start": 243839.12,
-          "value_end": 256161.99,
+          "weight": 0.092324,
+          "sharpe": 0.8874,
+          "value_start": 219610.69,
+          "value_end": 230709.14,
           "fund_return": 0.050537
+        },
+        {
+          "cik": "0001670104",
+          "name": "BLS CAPITAL FONDSMAEGLERSELSKAB A/S",
+          "weight": 0.091242,
+          "sharpe": 0.877,
+          "value_start": 217036.82,
+          "value_end": 191303.61,
+          "fund_return": -0.118566
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.092952,
-          "sharpe": 0.8719,
-          "value_start": 236769.45,
-          "value_end": 246908.83,
+          "weight": 0.090614,
+          "sharpe": 0.8709,
+          "value_start": 215543.33,
+          "value_end": 224773.73,
           "fund_return": 0.042824
-        },
-        {
-          "cik": "0000315014",
-          "name": "PITCAIRN COMPANY",
-          "weight": 0.092949,
-          "sharpe": 0.8719,
-          "value_start": 236763.21,
-          "value_end": 249503.81,
-          "fund_return": 0.053812
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.092494,
-          "sharpe": 0.8676,
-          "value_start": 235603.17,
-          "value_end": 252629.33,
-          "fund_return": 0.072266
-        },
-        {
-          "cik": "0001631014",
-          "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.091282,
-          "sharpe": 0.8562,
-          "value_start": 232515.12,
-          "value_end": 253283.47,
-          "fund_return": 0.08932
-        },
-        {
-          "cik": "0001505961",
-          "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.09022,
-          "sharpe": 0.8463,
-          "value_start": 229812.04,
-          "value_end": 256111.76,
-          "fund_return": 0.11444
         }
       ],
       "benchmark_return": 0.085737
@@ -2969,100 +2969,100 @@
     {
       "date": "2026-05-15",
       "end_date": "2026-08-17",
-      "value_start": 2740428.44,
-      "value_end": 2915736.99,
-      "num_qualified": 76,
+      "value_start": 2454757.24,
+      "value_end": 2714486.45,
+      "num_qualified": 97,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.13145,
-          "sharpe": 1.2491,
-          "value_start": 360228.23,
-          "value_end": 392996.19,
+          "weight": 0.129617,
+          "sharpe": 1.2459,
+          "value_start": 318179.38,
+          "value_end": 347122.36,
           "fund_return": 0.090964
         },
         {
           "cik": "0001651960",
           "name": "ARCUS CAPITAL PARTNERS, LLC",
-          "weight": 0.113125,
-          "sharpe": 1.075,
-          "value_start": 310010.21,
-          "value_end": 330023.72,
+          "weight": 0.111828,
+          "sharpe": 1.0749,
+          "value_start": 274511.64,
+          "value_end": 292233.46,
           "fund_return": 0.064558
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.101039,
-          "sharpe": 0.9601,
-          "value_start": 276890.51,
-          "value_end": 264558.3,
-          "fund_return": -0.044538
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.100954,
+          "sharpe": 0.9704,
+          "value_start": 247818.22,
+          "value_end": 292226.71,
+          "fund_return": 0.179198
+        },
+        {
+          "cik": "0001662906",
+          "name": "Atalan Capital Partners, LP",
+          "weight": 0.099015,
+          "sharpe": 0.9517,
+          "value_start": 243057.53,
+          "value_end": 289516.45,
+          "fund_return": 0.191144
+        },
+        {
+          "cik": "0002105906",
+          "name": "ION Fund Management Ltd",
+          "weight": 0.096582,
+          "sharpe": 0.9283,
+          "value_start": 237085.42,
+          "value_end": 253346.94,
+          "fund_return": 0.068589
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.09634,
-          "sharpe": 0.9155,
-          "value_start": 264011.75,
-          "value_end": 322031.34,
+          "weight": 0.094736,
+          "sharpe": 0.9106,
+          "value_start": 232555.11,
+          "value_end": 283661.73,
           "fund_return": 0.219761
         },
         {
           "cik": "0001641866",
           "name": "IFP ADVISORS, INC",
-          "weight": 0.096216,
-          "sharpe": 0.9143,
-          "value_start": 263674.14,
-          "value_end": 277129.79,
+          "weight": 0.094054,
+          "sharpe": 0.904,
+          "value_start": 230880.51,
+          "value_end": 242662.65,
           "fund_return": 0.051031
-        },
-        {
-          "cik": "0000315014",
-          "name": "PITCAIRN COMPANY",
-          "weight": 0.092929,
-          "sharpe": 0.8831,
-          "value_start": 254666.19,
-          "value_end": 260485.99,
-          "fund_return": 0.022853
-        },
-        {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.092662,
-          "sharpe": 0.8805,
-          "value_start": 253933.88,
-          "value_end": 266756.23,
-          "fund_return": 0.050495
-        },
-        {
-          "cik": "0001562230",
-          "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.092287,
-          "sharpe": 0.877,
-          "value_start": 252906.34,
-          "value_end": 270477.6,
-          "fund_return": 0.069477
         },
         {
           "cik": "0001631014",
           "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.092228,
+          "weight": 0.091178,
           "sharpe": 0.8764,
-          "value_start": 252743.72,
-          "value_end": 268505.98,
+          "value_start": 223821.08,
+          "value_end": 237779.59,
           "fund_return": 0.062365
         },
         {
-          "cik": "0001505961",
-          "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.091724,
-          "sharpe": 0.8716,
-          "value_start": 251363.47,
-          "value_end": 262771.84,
-          "fund_return": 0.045386
+          "cik": "0001562230",
+          "name": "CAPITAL INTERNATIONAL INVESTORS",
+          "weight": 0.09114,
+          "sharpe": 0.876,
+          "value_start": 223725.73,
+          "value_end": 239269.6,
+          "fund_return": 0.069477
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.090894,
+          "sharpe": 0.8737,
+          "value_start": 223122.63,
+          "value_end": 236666.97,
+          "fund_return": 0.060704
         }
       ],
       "benchmark_return": 0.048361
@@ -3070,100 +3070,100 @@
     {
       "date": "2026-08-17",
       "end_date": "2026-11-16",
-      "value_start": 2915736.99,
-      "value_end": 2797530.77,
-      "num_qualified": 80,
+      "value_start": 2714486.45,
+      "value_end": 2559669.47,
+      "num_qualified": 103,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.130106,
-          "sharpe": 1.2459,
-          "value_start": 379356.21,
-          "value_end": 347809.03,
+          "weight": 0.126506,
+          "sharpe": 1.2428,
+          "value_start": 343397.64,
+          "value_end": 314840.79,
           "fund_return": -0.08316
         },
         {
           "cik": "0001651960",
           "name": "ARCUS CAPITAL PARTNERS, LLC",
-          "weight": 0.11304,
-          "sharpe": 1.0825,
-          "value_start": 329594.93,
-          "value_end": 312409.97,
+          "weight": 0.11018,
+          "sharpe": 1.0824,
+          "value_start": 299081.26,
+          "value_end": 283487.28,
           "fund_return": -0.05214
+        },
+        {
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.103556,
+          "sharpe": 1.0174,
+          "value_start": 281102.58,
+          "value_end": 288518.52,
+          "fund_return": 0.026382
+        },
+        {
+          "cik": "0001662906",
+          "name": "Atalan Capital Partners, LP",
+          "weight": 0.101581,
+          "sharpe": 0.9979,
+          "value_start": 275739.83,
+          "value_end": 210243.81,
+          "fund_return": -0.237528
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.10046,
-          "sharpe": 0.962,
-          "value_start": 292914.86,
-          "value_end": 256640.66,
+          "weight": 0.09744,
+          "sharpe": 0.9573,
+          "value_start": 264498.23,
+          "value_end": 231743.11,
           "fund_return": -0.123839
+        },
+        {
+          "cik": "0002105906",
+          "name": "ION Fund Management Ltd",
+          "weight": 0.095244,
+          "sharpe": 0.9357,
+          "value_start": 258538.98,
+          "value_end": 243459.8,
+          "fund_return": -0.058325
         },
         {
           "cik": "0001641866",
           "name": "IFP ADVISORS, INC",
-          "weight": 0.097338,
-          "sharpe": 0.9321,
-          "value_start": 283812.68,
-          "value_end": 269334.2,
+          "weight": 0.093865,
+          "sharpe": 0.9221,
+          "value_start": 254795.39,
+          "value_end": 241797.21,
           "fund_return": -0.051014
-        },
-        {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.09714,
-          "sharpe": 0.9302,
-          "value_start": 283235.18,
-          "value_end": 299195.65,
-          "fund_return": 0.056351
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.093513,
-          "sharpe": 0.8955,
-          "value_start": 272658.59,
-          "value_end": 260212.82,
+          "weight": 0.091058,
+          "sharpe": 0.8946,
+          "value_start": 247176.06,
+          "value_end": 235893.46,
           "fund_return": -0.045646
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.092691,
-          "sharpe": 0.8876,
-          "value_start": 270263.07,
-          "value_end": 261973.72,
-          "fund_return": -0.030671
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.09079,
+          "sharpe": 0.8919,
+          "value_start": 246448.22,
+          "value_end": 257189.54,
+          "fund_return": 0.043585
         },
         {
           "cik": "0001631014",
           "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.092104,
+          "weight": 0.089781,
           "sharpe": 0.882,
-          "value_start": 268550.78,
-          "value_end": 278234.25,
+          "value_start": 243708.27,
+          "value_end": 252495.96,
           "fund_return": 0.036058
-        },
-        {
-          "cik": "0001540880",
-          "name": "FJARDE AP-FONDEN /FOURTH SWEDISH NATIONAL PENSION FUND",
-          "weight": 0.092028,
-          "sharpe": 0.8813,
-          "value_start": 268329.5,
-          "value_end": 254866.63,
-          "fund_return": -0.050173
-        },
-        {
-          "cik": "0001456670",
-          "name": "DNB ASSET MANAGEMENT AS",
-          "weight": 0.091579,
-          "sharpe": 0.877,
-          "value_start": 267021.18,
-          "value_end": 256853.85,
-          "fund_return": -0.038077
         }
       ],
       "benchmark_return": -0.039783
@@ -3171,100 +3171,100 @@
     {
       "date": "2026-11-16",
       "end_date": "2026-12-31",
-      "value_start": 2797530.77,
-      "value_end": 2799046.98,
-      "num_qualified": 68,
+      "value_start": 2559669.47,
+      "value_end": 2546257.85,
+      "num_qualified": 87,
       "num_funds": 10,
       "selected": [
         {
           "cik": "0001559706",
           "name": "SLATE PATH CAPITAL LP",
-          "weight": 0.128817,
-          "sharpe": 1.1948,
-          "value_start": 360370.52,
-          "value_end": 374924.63,
+          "weight": 0.126554,
+          "sharpe": 1.1918,
+          "value_start": 323935.67,
+          "value_end": 337018.31,
           "fund_return": 0.040387
         },
         {
           "cik": "0001651960",
           "name": "ARCUS CAPITAL PARTNERS, LLC",
-          "weight": 0.113122,
+          "weight": 0.111409,
           "sharpe": 1.0492,
-          "value_start": 316461.13,
-          "value_end": 306789.22,
+          "value_start": 285171.15,
+          "value_end": 276455.55,
           "fund_return": -0.030563
         },
         {
-          "cik": "0001532262",
-          "name": "GREENBRIER PARTNERS CAPITAL MANAGEMENT, LLC",
-          "weight": 0.100987,
-          "sharpe": 0.9367,
-          "value_start": 282514.26,
-          "value_end": 283363.82,
-          "fund_return": 0.003007
+          "cik": "0001475373",
+          "name": "SECTOR GAMMA AS",
+          "weight": 0.107533,
+          "sharpe": 1.0127,
+          "value_start": 275249.27,
+          "value_end": 265122.05,
+          "fund_return": -0.036793
+        },
+        {
+          "cik": "0001877822",
+          "name": "HFR WEALTH MANAGEMENT, LLC",
+          "weight": 0.095577,
+          "sharpe": 0.9001,
+          "value_start": 244645.4,
+          "value_end": 239791.9,
+          "fund_return": -0.019839
         },
         {
           "cik": "0001536411",
           "name": "DUQUESNE FAMILY OFFICE LLC",
-          "weight": 0.097242,
-          "sharpe": 0.902,
-          "value_start": 272037.05,
-          "value_end": 291102.91,
+          "weight": 0.095283,
+          "sharpe": 0.8973,
+          "value_start": 243893.52,
+          "value_end": 260986.92,
           "fund_return": 0.070086
+        },
+        {
+          "cik": "0002105906",
+          "name": "ION Fund Management Ltd",
+          "weight": 0.095151,
+          "sharpe": 0.896,
+          "value_start": 243554.53,
+          "value_end": 235737.49,
+          "fund_return": -0.032096
         },
         {
           "cik": "0001631014",
           "name": "ALTAROCK PARTNERS LP",
-          "weight": 0.094961,
+          "weight": 0.093531,
           "sharpe": 0.8808,
-          "value_start": 265656.32,
-          "value_end": 262346.24,
+          "value_start": 239409.32,
+          "value_end": 236426.27,
           "fund_return": -0.01246
         },
         {
           "cik": "0001641866",
           "name": "IFP ADVISORS, INC",
-          "weight": 0.094394,
-          "sharpe": 0.8755,
-          "value_start": 264071.04,
-          "value_end": 260932.06,
-          "fund_return": -0.011887
+          "weight": 0.091923,
+          "sharpe": 0.8656,
+          "value_start": 235291.64,
+          "value_end": 232494.13,
+          "fund_return": -0.01189
         },
         {
-          "cik": "0001453620",
-          "name": "COHEN KLINGENSTEIN LLC",
-          "weight": 0.09362,
-          "sharpe": 0.8684,
-          "value_start": 261903.57,
-          "value_end": 258536.54,
-          "fund_return": -0.012856
+          "cik": "0000944733",
+          "name": "HUTNER CAPITAL MANAGEMENT INC",
+          "weight": 0.091595,
+          "sharpe": 0.8626,
+          "value_start": 234454.12,
+          "value_end": 230116.29,
+          "fund_return": -0.018502
         },
         {
           "cik": "0001562230",
           "name": "CAPITAL INTERNATIONAL INVESTORS",
-          "weight": 0.092939,
-          "sharpe": 0.862,
-          "value_start": 259998.6,
-          "value_end": 257825.99,
+          "weight": 0.091443,
+          "sharpe": 0.8611,
+          "value_start": 234064.85,
+          "value_end": 232108.95,
           "fund_return": -0.008356
-        },
-        {
-          "cik": "0001456670",
-          "name": "DNB ASSET MANAGEMENT AS",
-          "weight": 0.09197,
-          "sharpe": 0.8531,
-          "value_start": 257289.56,
-          "value_end": 252636.12,
-          "fund_return": -0.018086
-        },
-        {
-          "cik": "0001505961",
-          "name": "DECATUR CAPITAL MANAGEMENT, INC.",
-          "weight": 0.091948,
-          "sharpe": 0.8529,
-          "value_start": 257228.73,
-          "value_end": 250589.46,
-          "fund_return": -0.025811
         }
       ],
       "benchmark_return": -0.018686

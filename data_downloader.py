@@ -12,6 +12,7 @@ import os
 import threading
 import time
 
+import numpy as np
 import pandas as pd
 import yfinance as yf
 from yfinance.exceptions import YFRateLimitError
@@ -73,12 +74,37 @@ class YahooUnavailable(RuntimeError):
     pass
 
 
+def _with_all_splits(closes, splits):
+    '''Yahoo applies some splits late or only in part: not to the first days after the split, only to the prices of
+    the same year, or not at all. The price then jumps by just that much, as if one new share for 20 old ones were a
+    gain of 1,900%.'''
+    def jumps(day, factor):
+        if not 0 < day < len(closes) or closes.iloc[day - 1:day + 1].min() <= 0:
+            return False
+        jump = np.log(closes.iloc[day] / closes.iloc[day - 1])
+        return abs(jump - np.log(factor)) < min(0.35, abs(jump))
+
+    for date, split in splits[splits > 0].items():
+        on_the_day, new_year = closes.index.searchsorted([date, pd.Timestamp(date.year, 1, 1)])
+        if closes.index[-1] - date < pd.Timedelta(days=400) and jumps(new_year, 1 / split):
+            first, end = 0, new_year
+        elif abs(np.log(split)) >= np.log(4):  # smaller jumps can also be news
+            end = next((day for day in range(on_the_day - 2, on_the_day + 6) if jumps(day, 1 / split)), 0)
+            first = next((day for day in range(end - 1, end - 6, -1) if jumps(day, split)), 0)
+            if not first and end > on_the_day + 1:
+                continue  # the share did rise that much some days later
+        else:
+            continue
+        closes = pd.concat([closes[:first], closes[first:end] / split, closes[end:]])
+    return closes
+
+
 def _closes_for(ticker, start, end, pacer, status):
     symbol = yahoo_symbol(ticker)
     for attempt in range(8):
         pacer.wait()
         try:
-            data = yf.Ticker(symbol).history(start=start, end=end, auto_adjust=True, actions=False)
+            data = yf.Ticker(symbol).history(start=start, end=end, auto_adjust=True, actions=True)
         except YFRateLimitError:
             pause = 120 * (attempt + 1)
             if pacer.back_off(pause):
@@ -88,9 +114,11 @@ def _closes_for(ticker, start, end, pacer, status):
             return None  # unknown or delisted symbol
         if data is None or data.empty:
             return None
+        data.index = pd.to_datetime(data.index).tz_localize(None).normalize()
         closes = data['Close'].dropna()
-        closes.index = pd.to_datetime(closes.index).tz_localize(None).normalize()
-        return closes[~closes.index.duplicated(keep='last')].rename(ticker)
+        if closes.empty:
+            return None
+        return _with_all_splits(closes[~closes.index.duplicated(keep='last')], data['Stock Splits']).rename(ticker)
     raise YahooUnavailable('Yahoo kept refusing requests; try again later')
 
 

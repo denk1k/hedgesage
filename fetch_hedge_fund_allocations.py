@@ -20,7 +20,7 @@ from datetime import date, timedelta
 import pandas as pd
 import requests
 
-from text_filings import check_digit, is_cusip, read_holdings
+from text_filings import check_digit, is_cusip, plain_text, read_holdings, stated_total
 
 # The SEC asks automated clients to identify themselves in the User-Agent.
 SEC_HEADERS = {'User-Agent': os.environ.get('SEC_USER_AGENT', 'denk1k no@gmail.com')}
@@ -33,6 +33,8 @@ UNMAPPED = (None, '', 'N/A', 'Error')
 OVERFLOW = -2_147_483
 # What normalize_cusip makes of a position without a code.
 NO_CUSIP = '0' * 9
+# What funds file if they hold nothing that they have to report.
+NOTHING = {'nameOfIssuer': '0', 'cusip': NO_CUSIP, 'value': 0.0, 'shares': 0}
 # Before this report, only a handful of funds filed electronically.
 FIRST_REPORT = '1998-12-31'
 # A fund that finds a mistake in its report files all of it again. That version is used if it came this soon.
@@ -40,10 +42,14 @@ FIRST_REPORT = '1998-12-31'
 CORRECTED_WITHIN = timedelta(days=45)
 # An amendment that is much smaller than the report corrects only some rows.
 WHOLE_REPORT = 0.6
-# PUT - SPY 100 @ 505 EXP 04/19/2024, or APPLE INC CALL. But not OPTION CARE HEALTH, CALL-NET ENTERPRISES,
+# The names of options: PUT - SPY 100 @ 505 EXP 04/19/2024, CALL 100 INTEL CORP, PUT/SPY(SFBQC), CALL MO JAN 40,
+# TLT 10/15/2021 PUT 145, DELL INC -- CALL OPTION and APPLE INC CALL. But not OPTION CARE HEALTH, CALL-NET ENTERPRISES,
 # NASD 100 COV CALL, HSBC HOLDINGS PLC 8% PFD CALL or the class A shares of Dreyer's, which were callable.
-OPTION_NAME = re.compile(r'(PUT|CALL)S?\b.*(\bEXP\b|\d/\d)|'
-                         r'(?!.*(\bPFD?\b|\bPERP\b|%|\bCO?V(E?RE?D)? CALL|\bCOM A )).*[\s\d](PUT|CALL)S?$', re.I)
+OPTION_NAME = re.compile(
+    r'(PUT|CALL)S?\b.*(\bEXP\b|\d/\d)|(D )?(PUT|CALL)S?( 100 | ?- |/)|'
+    r'(D )?(PUT|CALL) .*\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b|'
+    r'.*\b\d\d?/\d\d?/(\d\d){1,2} (PUT|CALL|P|C) ?\d|.*\b(PUT|CALL)S? (OP|OPT|OPTIONS?)$|'
+    r'(?!.*(\bPFD?\b|\bPERP\b|%|\bCO?V(E?RE?D)? CALL|\bCOM A )).*[\s\d](PUT|CALL)S?$', re.I)
 # The same in the title of the class: EQUITY CALL OPTION. But CALL LKD 41 is a note of a bank, and CALL ADDED says that
 # the SEC's list has a new line.
 OPTION_TITLE = re.compile(r'((LISTED|EQUITY) )?(PUT|CALL|OPTION)S?\b(?! LKD| ADDED)', re.I)
@@ -51,9 +57,14 @@ OPTION_TITLE = re.compile(r'((LISTED|EQUITY) )?(PUT|CALL|OPTION)S?\b(?! LKD| ADD
 LISTED_OPTIONS = ('PUT', 'CALL', 'OPT')
 # This many of them cannot be a mistake.
 MANY_OPTIONS = 4
-# Twice, a fund marked every one of its holdings as a put by mistake. Nobody who reports this many holds only options.
-ONLY_OPTIONS = 10
+# What a "share" costs if the number is the one of the contracts, for 100 shares each: more dollars than this, and this
+# many times more than most securities.
+CONTRACT, TIMES_MORE = 1000, 20
+# Some funds marked every one of their holdings as a put by mistake, or as a call. Nobody who reports at least this many
+# holds nothing but options of the same kind.
+ONLY_OPTIONS, SAME_KIND = 10, 0.95
 # The SEC lets funds keep holdings secret for a while. Then an amendment adds them, and says so on its cover page.
+KEPT_SECRET = re.compile(rb'isConfidentialOmitted>\s*(?:true|1|Y)', re.IGNORECASE)
 ADDS_HOLDINGS = re.compile(r'AMENDMENTTYPE>\s*NEW|(?<![A-Z])X[^A-Z0-9]{0,12}ADDS?\s+NEW\s+HOLDING')
 IS_RESTATEMENT = re.compile(r'(?<![A-Z])X[^A-Z0-9]{0,12}IS\s+A\s+RE-?STATE?MENT')
 # For such positions, Fidelity first repeats the number of shares of the quarter before. The amendment then gives the
@@ -99,28 +110,47 @@ def sec_get(url, tries=4):
     raise requests.exceptions.RequestException(f'{error} from {url} after {tries} tries')
 
 
+def load_top_funds():
+    with open(TOP_FUNDS_PATH, 'r') as f:
+        return json.load(f)
+
+
+def save_top_funds(funds):
+    '''One line per fund, because the website loads this file.'''
+    lines = (f'{json.dumps(cik)}: {json.dumps(fund)}' for cik, fund in funds.items())
+    with open(TOP_FUNDS_PATH + '.tmp', 'w') as f:
+        f.write('{\n' + ',\n'.join(lines) + '\n}\n')
+    os.replace(TOP_FUNDS_PATH + '.tmp', TOP_FUNDS_PATH)
+
+
 def update_fund_data(cik, new_data):
-    try:
-        with open(TOP_FUNDS_PATH, 'r') as f:
-            all_funds = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        all_funds = {}
+    funds = load_top_funds() if os.path.exists(TOP_FUNDS_PATH) else {}
+    funds.setdefault(cik.zfill(10), {}).update(new_data)
+    save_top_funds(funds)
 
-    cik = cik.zfill(10)
-    if cik in all_funds:
-        all_funds[cik].update(new_data)
-    else:
-        all_funds[cik] = new_data
 
-    with open(TOP_FUNDS_PATH, 'w') as f:
-        json.dump(all_funds, f, indent=4)
+@functools.lru_cache(maxsize=1)
+def _read_other_ciks(path, modified):
+    with open(path, 'r') as f:
+        return {cik: fund['other_ciks'] for cik, fund in json.load(f).items() if 'other_ciks' in fund}
+
+
+def other_ciks(cik):
+    '''Other numbers of the same fund at the SEC. It gets a new one when it takes another legal form, for example.'''
+    if not os.path.exists(TOP_FUNDS_PATH):
+        return []
+    path = os.path.abspath(TOP_FUNDS_PATH)
+    return _read_other_ciks(path, os.stat(path).st_mtime_ns).get(cik.zfill(10), [])
 
 
 # --- CUSIP -> ticker -------------------------------------------------------------------
 
 def normalize_cusip(cusip):
-    '''Filers type CUSIPs in lower case, with stray spaces, or lose the leading zeros in Excel.'''
-    return re.sub(r'[^0-9A-Z*@#]', '', str(cusip or '').upper()).zfill(9)
+    '''Filers type CUSIPs in lower case, with stray spaces, or lose the leading zeros in Excel. Some write the letters
+    O and I, which no code has, instead of zeros and ones.'''
+    code = re.sub(r'[^0-9A-Z*@#]', '', str(cusip or '').upper()).zfill(9)
+    digits = code.replace('O', '0').replace('I', '1')
+    return digits if digits != code and is_cusip(digits) and not is_cusip(code) else code
 
 
 def complete_cusip(cusip, tickers):
@@ -280,11 +310,12 @@ def _is_sedol(code):
         int(digit) * weight for digit, weight in zip(code[2:], (1, 3, 1, 7, 3, 9, 1))) % 10 == 0
 
 
-def _has_option_code(code, table):
+def _has_option_code(code, table, completed=False):
     '''In the SEC's list of securities, a call has the code of the stock with 90 in the last part, and a put the one
-    with 95, and the check digit is wrong then. A right one is a sign of a Canadian stock that was bought at home.
-    And if no other code begins with the same characters, somebody made it up for a foreign stock.'''
-    return code[6:8] in ('90', '95') and not is_cusip(code) and not _is_sedol(code) and any(
+    with 95, and the check digit is wrong then. A right one is a sign of a Canadian stock that was bought at home,
+    unless we completed the code. And if no other code begins with the same characters, somebody made it up for a
+    foreign stock.'''
+    return code[6:8] in ('90', '95') and (completed or not is_cusip(code)) and not _is_sedol(code) and any(
         stock + check_digit(stock) in table for stock in (f'{code[:6]}{n:02}' for n in range(90)))
 
 
@@ -292,43 +323,52 @@ def _mark_options(rows, corrected=()):
     '''HRT and a few others do not mark their options, but take the lines of the calls and puts from the SEC's list.
     Their titles of the class say so. The older reports do not tell us the titles, so there it takes several codes.
 
-    More funds took the wrong line for a stock. But options come in hundreds of shares, and who marks some of them
-    marks all. By chance, the line of the puts on BCE has the code of its stock in Toronto: 05534B950, with the right
-    check digit. What is left are the stocks in corrected.
+    More funds took the wrong line for a stock. But options come in hundreds of shares, or the fund gives the number
+    of contracts, and who marks some of them marks all. By chance, the line of the puts on BCE has the code of its
+    stock in Toronto: 05534B950, with the right check digit. What is left are the stocks in corrected.
+    rows: with values in dollars.
     '''
     table, perhaps, titles = load_cusip_ct(), {}, set()
+    marks_them, in_contracts = any(row['isOption'] for row in rows), False
+    expensive = max(CONTRACT, TIMES_MORE * pd.Series(
+        [row['value'] / row['shares'] for row in rows if row['shares'] and row['value'] > 0], dtype=float).median())
     for row in rows:
-        code, title = normalize_cusip(row['cusip']), row.pop('title', '').upper()
-        listed = title in LISTED_OPTIONS if title else _has_option_code(code, table)
-        if listed and not row['isOption'] and row['cusip'] not in corrected:
+        code, title, completed = normalize_cusip(row['cusip']), row.pop('title', '').upper(), row.pop('completed', False)
+        if row['isOption'] or row['cusip'] in corrected:
+            continue
+        if title in LISTED_OPTIONS if title else _has_option_code(code, table, completed):
             perhaps.setdefault(code, []).append(row)
             if code[6:8] not in ('90', '95') or not is_cusip(code):
                 titles.add(title)
+        if code[6:8] in ('90', '95') and re.search('PUT|CALL|OPT', title) and (
+                row['value'] > expensive * row['shares'] > 0):
+            row['isOption'] = in_contracts = True
     unmarked = [row for same in perhaps.values() for row in same]
     in_hundreds = sum(row['shares'] % 100 == 0 for row in unmarked)
-    sure = len(perhaps) >= MANY_OPTIONS or any(titles) and not any(row['isOption'] for row in rows)
-    if sure and 2 * in_hundreds > len(unmarked):
+    sure = len(perhaps) >= MANY_OPTIONS or any(titles) and not marks_them
+    if sure and 2 * in_hundreds > len(unmarked) or any(titles) and in_contracts:
         for row in unmarked:
             row['isOption'] = True
     return rows
 
 
-def _stocks_and_bonds(rows, filing_date, whole_report=False):
+def _stocks_and_bonds(rows, filing_date, whole_report=False, corrected=()):
     '''The holdings in dollars, without option positions.
 
     A put or call is reported at the value of the shares it refers to, so counting it as
     a holding would show a fund that is betting against a stock as owning it.
     '''
-    holdings = pd.DataFrame(rows)
-    if holdings.empty:
-        return holdings
-    holdings['value'] *= _dollars_per_unit(holdings, filing_date)
-    if not (whole_report and len(holdings) >= ONLY_OPTIONS and holdings['isOption'].all()):
-        holdings = holdings[~holdings['isOption']]
-    return holdings.drop(columns=['isOption', 'isShares'])
+    if not rows:
+        return pd.DataFrame()
+    unit = _dollars_per_unit(pd.DataFrame(rows), filing_date)
+    kinds = pd.Series([row.pop('putCall', '') for row in rows])
+    by_mistake = whole_report and len(rows) >= ONLY_OPTIONS and all(row['isOption'] for row in rows) and (
+        kinds.value_counts(normalize=True).iloc[0] > SAME_KIND)
+    holdings = pd.DataFrame(_mark_options([{**row, 'value': row['value'] * unit} for row in rows], corrected))
+    return (holdings if by_mistake else holdings[~holdings['isOption']]).drop(columns=['isOption', 'isShares'])
 
 
-def parse_13f_xml_holdings(content, corrected=(), total=None):
+def parse_13f_xml_holdings(content, total=None):
     '''Rows of the information table, as filed. total: the value of all of them, from the cover page.
 
     PNC lists many positions twice, as decided by it and another manager and again as decided by others, but counts
@@ -347,6 +387,7 @@ def parse_13f_xml_holdings(content, corrected=(), total=None):
                 'nameOfIssuer': field['nameOfIssuer'], 'cusip': field['cusip'], 'title': title,
                 'value': float(field['value'].replace(',', '')),
                 'shares': int(float(field['sshPrnamt'].replace(',', ''))),
+                'putCall': field.get('putCall', '').upper(),
                 'isOption': bool(field.get('putCall') or OPTION_NAME.match(field['nameOfIssuer']) or
                                  OPTION_TITLE.match(title) and title.upper() not in LISTED_OPTIONS),
                 'isShares': field.get('sshPrnamtType', 'SH').upper() == 'SH',
@@ -355,7 +396,7 @@ def parse_13f_xml_holdings(content, corrected=(), total=None):
         except (KeyError, ValueError):
             continue
     all_count = total and abs(sum(row['value'] for row in rows) / total - 1) < 0.001
-    return _mark_options([row for row in rows if not row.pop('again') or all_count], corrected)
+    return [row for row in rows if not row.pop('again') or all_count]
 
 
 def _code_from_excel(number, table):
@@ -367,9 +408,11 @@ def _code_from_excel(number, table):
     return next((some[0] for some in (codes, with_ticker) if len(some) == 1), '')
 
 
-def parse_13f_text_holdings(content, corrected=()):
+def parse_13f_text_holdings(content):
     '''Filings from before mid-2013 are plain text, and every filer laid out the table differently.'''
-    rows = [row for row in read_holdings(content) if row['value'] and (row['shares'] or 0) >= 0]
+    # A value or a number of shares below zero belongs to a short position.
+    rows = [row for row in read_holdings(content)
+            if ((row['value'] or 0) > 0 or row['value'] == OVERFLOW) and (row['shares'] or 0) >= 0]
     prices = {row['cusip']: row['value'] / row['shares'] for row in rows if row['value'] > 0 and row['shares']}
     known = load_cusip_ct()
     for row in rows:
@@ -377,24 +420,39 @@ def parse_13f_text_holdings(content, corrected=()):
             row['cusip'] = _code_from_excel(row['cusip'], known)
         if row['value'] == OVERFLOW:
             row['value'] = prices.get(row['cusip'], 0) * row['shares']
-    return _mark_options([{
-        'nameOfIssuer': row['nameOfIssuer'], 'cusip': row['cusip'], 'value': max(row['value'], 0),
-        'shares': row['shares'] or 0, 'isShares': row['isShares'],
+    return [{
+        'nameOfIssuer': row['nameOfIssuer'], 'cusip': row['cusip'], 'value': row['value'],
+        'shares': row['shares'] or 0, 'isShares': row['isShares'], 'completed': row.get('completed', False),
         'isOption': bool(row['isOption'] or OPTION_NAME.match(row['nameOfIssuer'])),
-    } for row in rows], corrected)
+    } for row in rows]
 
 
 def parse_13f_holdings(content, filing_date, whole_report=False, corrected=()):
+    '''The holdings in a filing. Without columns if none can be read, and without rows if the fund keeps them secret.'''
     # A filing that is loaded as one text file can still have its table in XML.
     table = re.search(rb'<((?:\w+:)?)informationTable[\s\S]*</\1informationTable>', content)
     if table:
         total = re.search(rb'tableValueTotal>\s*([\d,]+)', content)
         total = total and float(total[1].replace(b',', b'') or 0)
         try:
-            return _stocks_and_bonds(parse_13f_xml_holdings(table[0], corrected, total), filing_date, whole_report)
+            rows = parse_13f_xml_holdings(table[0], total)
         except ET.ParseError:
-            pass
-    return _stocks_and_bonds(parse_13f_text_holdings(content, corrected), filing_date, whole_report)
+            table = None
+    if not table:
+        rows = parse_13f_text_holdings(content)
+    holdings = _stocks_and_bonds(rows, filing_date, whole_report, corrected)
+    if holdings.empty:
+        if not (rows and whole_report and (table or _add_up_to_the_total(rows, content))):
+            return pd.DataFrame()
+        holdings = pd.DataFrame([NOTHING])  # nothing but options, so the fund has sold all its stocks
+    secret = not holdings['value'].any() and KEPT_SECRET.search(content)
+    return holdings[:0] if secret else holdings
+
+
+def _add_up_to_the_total(rows, content):
+    '''Did the reader find all positions of a report in plain text? The total on its cover page can be in any unit.'''
+    total, found = stated_total(plain_text(content)) or 0, sum(row['value'] for row in rows)
+    return any(abs(found * unit - total) < 0.03 * total for unit in (1, 1000, 0.001))
 
 
 def build_allocations(holdings, tickers, apart=()):
@@ -435,9 +493,7 @@ def _quarter_end(report_date, filing_date):
     return end.strftime('%Y-%m-%d')
 
 
-def list_13f_reports(cik, since=''):
-    '''{report date: every 13F filing for that quarter, oldest first}, from the blocks of the list that go on
-    after since.'''
+def _list_13f_reports(cik, since):
     base = 'https://data.sec.gov/submissions/'
     data = sec_get(f'{base}CIK{cik.zfill(10)}.json').json()
     blocks = [data['filings']['recent']]
@@ -450,7 +506,7 @@ def list_13f_reports(cik, since=''):
         for i, form in enumerate(block['form']):
             if form not in ('13F-HR', '13F-HR/A') or not block['reportDate'][i]:
                 continue
-            filing = {'form': form, 'filingDate': block['filingDate'][i], 'size': block['size'][i],
+            filing = {'cik': cik, 'form': form, 'filingDate': block['filingDate'][i], 'size': block['size'][i],
                       'accessionNumber': block['accessionNumber'][i]}
             correction = corrections.get(filing['accessionNumber'], {})
             report = correction.get('reportDate', _quarter_end(block['reportDate'][i], filing['filingDate']))
@@ -462,10 +518,24 @@ def list_13f_reports(cik, since=''):
     return reports
 
 
-def download_holdings(cik, filing):
+def list_13f_reports(cik, since=''):
+    '''{report date: every 13F filing for that quarter, oldest first}, from the blocks of the list that go on
+    after since. If a fund filed a report under two of its numbers, the one under which we know it counts, unless it
+    came much later than the other: some funds filed the last years again when they got a new number.'''
+    reports = _list_13f_reports(cik, since)
+    for other in other_ciks(cik):
+        for report, versions in _list_13f_reports(other, since).items():
+            filed = [date.fromisoformat(v[0]['filingDate']) for v in (versions, reports.get(report, versions))]
+            if report not in reports or filed[1] - filed[0] > CORRECTED_WITHIN:
+                reports[report] = versions
+    return reports
+
+
+def download_holdings(filing):
     '''The holdings in one filing, and what they do to an earlier version of the report: see _corrections.'''
     # The complete text of a filing: the cover page and the holdings, which are XML since mid-2013.
-    content = sec_get(f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{filing['accessionNumber']}.txt").content
+    content = sec_get('https://www.sec.gov/Archives/edgar/data/'
+                      f"{int(filing['cik'])}/{filing['accessionNumber']}.txt").content
     cover = re.sub(r'<(?!/?(?:\w+:)?AMENDMENTTYPE)[^>]*>|&NBSP;|&#160;|\xa0', ' ',
                    content[:60_000].decode('utf-8', errors='ignore').upper())
     says = 'adds' if ADDS_HOLDINGS.search(cover) and not IS_RESTATEMENT.search(cover) else 'all'
@@ -485,12 +555,12 @@ def _lists_everything_again(rows, report):
     return len(both) > 0.9 * len(before) or 2 * len(shares) > len(before) and same > 0.2 * len(shares)
 
 
-def combine_versions(cik, versions):
+def combine_versions(versions):
     '''The holdings of a report that was filed in several versions, oldest first. Each row has the date and the
     accession number of its filing.
 
     The first version with holdings counts, or the last complete correction of it that came soon, and everything
-    that was added later. None if nothing can be read.
+    that was added later. None if nothing can be read, or if all holdings are still secret.
     '''
     empty = min(EMPTY_REPORT, max(v['size'] for v in versions) / 5)
     versions = list(itertools.dropwhile(lambda v: v['size'] <= empty, versions))
@@ -500,8 +570,8 @@ def combine_versions(cik, versions):
         corrects = filing['filingDate'] <= deadline and filing['size'] >= WHOLE_REPORT * versions[0]['size']
         if not corrects and filing['form'] != '13F-HR/A':
             continue
-        holdings, amendment = download_holdings(cik, filing)
-        if holdings.empty:
+        holdings, amendment = download_holdings(filing)
+        if not len(holdings.columns):
             print(f"No holdings could be read from {filing['accessionNumber']}")
             continue
         rows = build_allocations(holdings, {}).assign(**{key: filing[key] for key in ('filingDate', 'accessionNumber')})
@@ -510,13 +580,13 @@ def combine_versions(cik, versions):
         elif report is not None and amendment == 'adds' and not _lists_everything_again(rows, report):
             known = set(zip(report['cusip'], report['shares']))  # a few funds file the same addition twice
             rows = rows[[row not in known for row in zip(rows['cusip'], rows['shares'])]]
-            if cik.zfill(10) == GIVES_NEW_NUMBERS:
+            if filing['cik'].zfill(10) == GIVES_NEW_NUMBERS:
                 more = rows['shares'] - rows['cusip'].map(report.groupby('cusip')['shares'].sum()).fillna(0)
                 rows = rows.assign(value=rows['value'] * more / rows['shares'], shares=more)[more > 0]
             report = pd.concat([report, rows], ignore_index=True)
-        elif corrects:
+        elif corrects and (report is None or len(rows)):
             report = rows
-    return report
+    return report if report is not None and len(report) else None
 
 
 def past_allocation_path(cik, report_date):
@@ -536,7 +606,7 @@ def _stored_filings(cik, report_date):
 
 def store_report(cik, report_date, versions, map_new_cusips=True):
     '''Download one report into past_allocations. Returns False if there is nothing new that can be read.'''
-    holdings = combine_versions(cik, versions)
+    holdings = combine_versions(versions)
     if holdings is None or set(holdings['accessionNumber']) == _stored_filings(cik, report_date):
         return False
     if map_new_cusips:

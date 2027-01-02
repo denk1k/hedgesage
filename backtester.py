@@ -21,10 +21,11 @@ STRATEGIES = ('copy', 'copy_scaled', 'fund')
 INITIAL_INVESTMENT = 1_000_000
 
 # 13Fs are quarterly and due within 45 days. A fund that has been silent for longer than
-# this has nothing left to copy, so its simulated portfolio is closed.
+# this has nothing left to copy, so its simulated portfolio is closed. If a fund reports that it
+# holds nothing, that happens at once.
 MAX_FILING_AGE = pd.Timedelta(days=200)
-# After a longer hole between two reports, the backtest starts over. Some funds did not file for years, and a
-# few filings from before mid-2013 cannot be read, so nobody knows what the fund held in between.
+# After a longer hole between two reports with holdings, the backtest starts over. Some funds did not file for
+# years, and a few filings from before mid-2013 cannot be read, so nobody knows what the fund held in between.
 MAX_HOLE = pd.Timedelta(days=400)
 # The smallest holdings that together make up the last 1% of a portfolio are left in cash.
 # That avoids downloading thousands of prices that cannot move the result.
@@ -136,6 +137,7 @@ def read_filings(cik, since=None, table=None):
     '''[(filing date, report date, holdings)] of a fund since its last long hole, oldest report first.
 
     A report to which the fund added holdings later comes once for each date, always with everything known by then.
+    Reports that the fund holds nothing count between two others, and the first of them after the last one.
     since: only load what is needed to simulate from that date on.
     '''
     paths = sorted(glob.glob(os.path.join(PAST_ALLOCATIONS_DIR, cik.zfill(10), '*.csv')))
@@ -145,13 +147,15 @@ def read_filings(cik, since=None, table=None):
         paths = [p for p in paths if os.path.basename(p)[:-4] >= oldest]
     table = load_cusip_ct() if table is None else table
     filings = [(filed, os.path.basename(path)[:-4], holdings) for path in paths
-               for filed, holdings in _read_report(path, table) if len(holdings)]
+               for filed, holdings in _read_report(path, table)]
     if since is not None:
         in_force = [report for filed, report, _ in filings if filed <= f'{since:%Y-%m-%d}']
         filings = [f for f in filings if not in_force or f[1] >= in_force[-1]]
-    reports = pd.to_datetime([report for _, report, _ in filings])
-    holes = np.flatnonzero(np.diff(reports) > MAX_HOLE)
-    return filings[holes[-1] + 1:] if len(holes) else filings
+    invested = [i for i, (_, _, holdings) in enumerate(filings) if len(holdings)]
+    if not invested:
+        return []
+    holes = np.flatnonzero(np.diff(pd.to_datetime([filings[i][1] for i in invested])) > MAX_HOLE)
+    return filings[invested[holes[-1] + 1 if len(holes) else 0]:invested[-1] + 2]
 
 
 def tickers_in(filings):
@@ -161,7 +165,8 @@ def tickers_in(filings):
 
 def _allocation_table(portfolios):
     table = pd.DataFrame.from_dict({pd.Timestamp(d, tz='UTC'): w for d, w in portfolios.items()}, orient='index')
-    table = table.sort_index().fillna(0.0)
+    # from_dict leaves out the days on which the fund holds nothing.
+    table = table.reindex(pd.DatetimeIndex(sorted(portfolios), tz='UTC')).fillna(0.0)
     # Move to cash if the next filing took too long to arrive.
     silent = [d + MAX_FILING_AGE for d, following in zip(table.index, table.index[1:])
               if following - d > MAX_FILING_AGE]
@@ -240,9 +245,9 @@ def load_prices(tickers):
     return clean_prices(pd.DataFrame(columns))
 
 
-def closing_date(last_filing):
+def closing_date(last_filing, holds_something=True):
     '''The day a portfolio is closed if no new filing follows this one.'''
-    return pd.to_datetime(last_filing, utc=True) + MAX_FILING_AGE
+    return pd.to_datetime(last_filing, utc=True) + (MAX_FILING_AGE if holds_something else pd.Timedelta(0))
 
 
 def series_path(cik):
@@ -270,7 +275,7 @@ def summarize(columns):
     results = {}
     for strategy, series in columns.items():
         for key, value in (compute_stats(series) or {}).items():
-            results[f'{key}_{strategy}'] = value
+            results[f'{key}_{strategy}'] = round(value, 6) if isinstance(value, float) else value
     return results
 
 
@@ -289,8 +294,9 @@ def backtest_hedge_fund(cik, quarterly, prices=None, table=None, initial_investm
     daily = add_filing_prices(prices, allocations, quarterly)
     columns = {}
     for strategy, weights in allocations.items():
-        series, _ = scenario(weights, daily.loc[:closing_date(weights.index[-1])], initial_investment,
-                             strategy, scaled=strategy == 'copy_scaled')
+        closing = closing_date(weights.index[-1], weights.iloc[-1].any())
+        series, _ = scenario(weights, daily.loc[:closing], initial_investment, strategy,
+                             scaled=strategy == 'copy_scaled')
         if series is not None and len(series) > 1:
             columns[strategy] = series
     if not columns:

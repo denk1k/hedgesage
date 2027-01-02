@@ -1,0 +1,3 @@
+ticker,nameOfIssuer,cusip,value,shares,allocation_percent,filingDate,reportDate,accessionNumber
+XBI,SPDR S&P Biotech ETF,78464A870,4396000.0,57900,94.7005601034037,2023-02-13,2022-12-31,0001642044-23-000002
+SBCF,Seacoast Banking Corporation of Florida,811707801,246000.0,7900,5.2994398965962946,2023-02-13,2022-12-31,0001642044-23-000002

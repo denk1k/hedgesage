@@ -1,0 +1,51 @@
+name: Find New Hedge Funds
+
+on:
+  schedule:
+    - cron: "41 2 20 * *" # The 20th of every month, because four times a year the reports are due around the 15th
+  workflow_dispatch:
+
+# The data jobs push to main, so they take turns.
+concurrency:
+  group: data-updates
+
+permissions:
+  contents: write
+
+jobs:
+  find:
+    runs-on: ubuntu-26.04 # pinned, see daily_fetch.yml
+    timeout-minutes: 120
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.ref_name }} # the newest commit, not the one from when this job was queued
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/docs/
+          !/sec/backtests/
+          !/sec/past_allocations/
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+        cache: pip
+
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+
+    - name: Add hedge funds that are missing
+      run: python find_hedge_funds.py
+
+    # The daily job loads their reports.
+    - name: Commit and push changes
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add top_funds.json
+        git diff --cached --quiet && exit 0
+        git commit --quiet -m "Add new hedge funds"
+        git pull --quiet --rebase
+        git push

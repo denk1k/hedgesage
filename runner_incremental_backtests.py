@@ -7,7 +7,6 @@ known exactly, and continues the stored series from there. Stored values are onl
 where the replay disagrees with them, for example when a filing has arrived for a quarter
 that was already simulated.
 '''
-import json
 import sys
 
 import pandas as pd
@@ -15,7 +14,7 @@ import pandas as pd
 from backtester import (add_filing_prices, allocate, backtest_hedge_fund, clean_prices, closing_date,
                         read_filings, read_series, scenario, summarize, tickers_in, write_series)
 from data_downloader import CALENDAR_TICKER, download_price_history, fetch_closes, is_priceable
-from fetch_hedge_fund_allocations import TOP_FUNDS_PATH, load_cusip_ct, refresh_tickers
+from fetch_hedge_fund_allocations import load_cusip_ct, load_top_funds, refresh_tickers, save_top_funds
 from filing_prices import quarter_end_prices
 from runner_do_point_in_time_backtests import main as build_walk_forward
 
@@ -35,7 +34,10 @@ MIN_PRICED = 0.7
 def extend_series(stored, weights, prices, scaled=False):
     '''Continue a stored daily series to the end of prices. None if there is no day to start from.'''
     stored = stored.dropna()
-    if closing_date(weights.index[-1]) <= stored.index[-1] + LONG_WEEKEND:
+    if stored.empty:
+        return None  # when the series was written, the first filing was not out yet
+    closing = closing_date(weights.index[-1], weights.iloc[-1].any())
+    if closing <= stored.index[-1] + LONG_WEEKEND:
         return stored  # the fund stopped filing, and this strategy ends before the others
     rebalances = weights.index[(weights.index >= prices.index[0]) & (weights.index <= stored.index[-1])]
     if len(rebalances) == 0:
@@ -43,7 +45,7 @@ def extend_series(stored, weights, prices, scaled=False):
     start = prices.index[min(prices.index.searchsorted(rebalances[0]), len(prices) - 1)]
     if start not in stored.index:
         return None
-    prices = prices.loc[:closing_date(weights.index[-1])]
+    prices = prices.loc[:closing]
     replay, _ = scenario(weights, prices, stored[start], 'replay', start, scaled)
     if replay is None:
         return None
@@ -55,9 +57,7 @@ def extend_series(stored, weights, prices, scaled=False):
 
 
 def run_incremental_backtests():
-    with open(TOP_FUNDS_PATH) as f:
-        top_funds = json.load(f)
-    table = load_cusip_ct()
+    top_funds, table = load_top_funds(), load_cusip_ct()
 
     queue, rebuild = {}, []
     for cik in top_funds:
@@ -69,7 +69,8 @@ def run_incremental_backtests():
         if stored is None:
             rebuild.append(cik)
         # A fund that stopped filing has a finished series.
-        elif closing_date(max(filed for filed, _, _ in filings)) > stored.index[-1] + LONG_WEEKEND:
+        elif closing_date(max(filed for filed, _, _ in filings), len(filings[-1][2])) > (
+                stored.index[-1] + LONG_WEEKEND):
             queue[cik] = stored, filings, since
 
     if queue:
@@ -117,8 +118,7 @@ def run_incremental_backtests():
     for cik, result in results.items():
         if result:
             top_funds[cik]['backtest_results'] = result
-    with open(TOP_FUNDS_PATH, 'w') as f:
-        json.dump(top_funds, f, indent=4)
+    save_top_funds(top_funds)
     print(f'{len(results)} backtests updated')
 
     if queue:

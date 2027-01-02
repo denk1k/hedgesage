@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from fetch_hedge_fund_allocations import (TOP_FUNDS_PATH, generate_investment_allocations,
+from fetch_hedge_fund_allocations import (generate_investment_allocations, load_top_funds,
                                           publish_latest_allocations)
 from filing_values import repair_values
 
@@ -30,13 +30,11 @@ def save_allocations_meta(data):
 
 def update_all():
     '''Returns the funds that failed. One broken filing must not stop the other funds.'''
-    with open(TOP_FUNDS_PATH, 'r') as f:
-        top_funds = json.load(f)
     meta = load_allocations_meta()
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
 
     failed, in_a_row, new_reports = [], 0, set()
-    for cik, info in top_funds.items():
+    for cik, info in load_top_funds().items():
         try:
             last_check = meta.get(cik, {}).get('technical_update_date', '')
             latest_report, new = generate_investment_allocations(cik, last_check)

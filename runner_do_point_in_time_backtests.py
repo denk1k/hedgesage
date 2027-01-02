@@ -2,7 +2,7 @@
 Walk-forward test of the website's fund filter: what if you had picked funds with it all along?
 
 Every quarter, once the 13F filings are in (about 45 days after quarter end), this screens all
-funds with the website's filter (site_src/src/routes/+page.svelte) using only what was known on
+funds with the website's filter (site_src/src/lib/filter.ts) using only what was known on
 that day. It invests in the TOP_N_FUNDS with the best Sharpe ratio, in proportion to that ratio,
 and lets each fund's copied portfolio run until the next quarter. The simulation starts in the
 first quarter in which MIN_QUALIFYING_FUNDS_AT_START funds pass the filter.
@@ -20,10 +20,10 @@ import pandas as pd
 
 from backtester import INITIAL_INVESTMENT, compute_stats, read_series
 from data_downloader import update_benchmark
-from fetch_hedge_fund_allocations import TOP_FUNDS_PATH
+from fetch_hedge_fund_allocations import load_top_funds
 
 # --- Config ---
-# The filter has to stay equal to the defaults in +page.svelte.
+# The filter has to stay equal to the usual one in site_src/src/lib/filter.ts.
 MIN_SHARPE = 0.5
 MIN_CALMAR = 0.3
 MAX_DRAWDOWN = -0.40
@@ -115,9 +115,7 @@ def simulate(series, names):
 
 
 def main():
-    with open(TOP_FUNDS_PATH, 'r') as f:
-        top_funds = json.load(f)
-    series = {}
+    top_funds, series = load_top_funds(), {}
     for cik in top_funds:
         stored = read_series(cik)
         if stored is not None:
