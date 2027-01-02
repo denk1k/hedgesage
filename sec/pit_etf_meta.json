@@ -15,24 +15,24 @@
     }
   },
   "start_date": "2019-02-15",
-  "end_date": "2026-12-30",
+  "end_date": "2026-12-31",
   "backtest_results": {
     "start_date": "2019-02-15",
-    "final_portfolio_value": 2823812.02628197,
-    "total_return": 1.8238120262819701,
-    "annualized_return": 0.14097399484086837,
-    "sharpe_ratio": 0.7423143419312357,
+    "final_portfolio_value": 2799046.978366386,
+    "total_return": 1.7990469783663863,
+    "annualized_return": 0.13964603264749775,
+    "sharpe_ratio": 0.7366398336320553,
     "max_drawdown": -0.33723410947118704,
-    "calmar_ratio": 0.41803005947983163
+    "calmar_ratio": 0.41409225438813146
   },
   "benchmark_results": {
     "start_date": "2019-02-15",
-    "final_portfolio_value": 2980093.163363627,
-    "total_return": 1.9800931633636272,
-    "annualized_return": 0.14880894512250653,
-    "sharpe_ratio": 0.8105667984730092,
+    "final_portfolio_value": 2953613.250528122,
+    "total_return": 1.9536132505281216,
+    "annualized_return": 0.1474521489213323,
+    "sharpe_ratio": 0.804443983251265,
     "max_drawdown": -0.33790463651871727,
-    "calmar_ratio": 0.4403874023618604
+    "calmar_ratio": 0.4363720795324589
   },
   "num_rebalances": 32,
   "num_funds_screened": 583,
@@ -3170,9 +3170,9 @@
     },
     {
       "date": "2026-11-16",
-      "end_date": "2026-12-30",
+      "end_date": "2026-12-31",
       "value_start": 2797530.77,
-      "value_end": 2823812.03,
+      "value_end": 2799046.98,
       "num_qualified": 68,
       "num_funds": 10,
       "selected": [
@@ -3182,8 +3182,8 @@
           "weight": 0.128817,
           "sharpe": 1.1948,
           "value_start": 360370.52,
-          "value_end": 379768.14,
-          "fund_return": 0.053827
+          "value_end": 374924.63,
+          "fund_return": 0.040387
         },
         {
           "cik": "0001651960",
@@ -3191,8 +3191,8 @@
           "weight": 0.113122,
           "sharpe": 1.0492,
           "value_start": 316461.13,
-          "value_end": 308857.19,
-          "fund_return": -0.024028
+          "value_end": 306789.22,
+          "fund_return": -0.030563
         },
         {
           "cik": "0001532262",
@@ -3200,8 +3200,8 @@
           "weight": 0.100987,
           "sharpe": 0.9367,
           "value_start": 282514.26,
-          "value_end": 284631.35,
-          "fund_return": 0.007494
+          "value_end": 283363.82,
+          "fund_return": 0.003007
         },
         {
           "cik": "0001536411",
@@ -3209,8 +3209,8 @@
           "weight": 0.097242,
           "sharpe": 0.902,
           "value_start": 272037.05,
-          "value_end": 292510.91,
-          "fund_return": 0.075261
+          "value_end": 291102.91,
+          "fund_return": 0.070086
         },
         {
           "cik": "0001631014",
@@ -3218,8 +3218,8 @@
           "weight": 0.094961,
           "sharpe": 0.8808,
           "value_start": 265656.32,
-          "value_end": 266015.7,
-          "fund_return": 0.001353
+          "value_end": 262346.24,
+          "fund_return": -0.01246
         },
         {
           "cik": "0001641866",
@@ -3227,8 +3227,8 @@
           "weight": 0.094394,
           "sharpe": 0.8755,
           "value_start": 264071.04,
-          "value_end": 262782.72,
-          "fund_return": -0.004879
+          "value_end": 260932.06,
+          "fund_return": -0.011887
         },
         {
           "cik": "0001453620",
@@ -3236,8 +3236,8 @@
           "weight": 0.09362,
           "sharpe": 0.8684,
           "value_start": 261903.57,
-          "value_end": 260580.48,
-          "fund_return": -0.005052
+          "value_end": 258536.54,
+          "fund_return": -0.012856
         },
         {
           "cik": "0001562230",
@@ -3245,8 +3245,8 @@
           "weight": 0.092939,
           "sharpe": 0.862,
           "value_start": 259998.6,
-          "value_end": 260623.69,
-          "fund_return": 0.002404
+          "value_end": 257825.99,
+          "fund_return": -0.008356
         },
         {
           "cik": "0001456670",
@@ -3254,8 +3254,8 @@
           "weight": 0.09197,
           "sharpe": 0.8531,
           "value_start": 257289.56,
-          "value_end": 254873.28,
-          "fund_return": -0.009391
+          "value_end": 252636.12,
+          "fund_return": -0.018086
         },
         {
           "cik": "0001505961",
@@ -3263,11 +3263,11 @@
           "weight": 0.091948,
           "sharpe": 0.8529,
           "value_start": 257228.73,
-          "value_end": 253168.57,
-          "fund_return": -0.015784
+          "value_end": 250589.46,
+          "fund_return": -0.025811
         }
       ],
-      "benchmark_return": -0.009889
+      "benchmark_return": -0.018686
     }
   ]
 }
